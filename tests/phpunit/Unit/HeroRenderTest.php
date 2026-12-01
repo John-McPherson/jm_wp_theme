@@ -12,7 +12,7 @@ use PHPUnit\Framework\TestCase;
 require_once dirname( __DIR__ ) . '/doubles/blocks.php';
 
 /**
- * Test Hero block palette and breadcrumb rendering.
+ * Test Hero block palette, image and breadcrumb rendering.
  */
 final class HeroRenderTest extends TestCase {
 
@@ -27,6 +27,11 @@ final class HeroRenderTest extends TestCase {
 	private const CHILD_ID = 11;
 
 	/**
+	 * Media Library image used by the image fixtures.
+	 */
+	private const IMAGE_ID = 7;
+
+	/**
 	 * Set up page ancestry and the breadcrumb trail.
 	 */
 	protected function setUp(): void {
@@ -38,6 +43,11 @@ final class HeroRenderTest extends TestCase {
 		];
 		$GLOBALS['jmc_test_breadcrumbs']          = self::TRAIL;
 		$GLOBALS['jmc_test_breadcrumbs_rendered'] = [];
+		$GLOBALS['jmc_test_attachments']          = [
+			self::IMAGE_ID => [ 'alt' => 'Media Library text' ],
+		];
+
+		unset( $GLOBALS['jmc_test_high_priority_element'] );
 	}
 
 	/**
@@ -47,7 +57,9 @@ final class HeroRenderTest extends TestCase {
 		unset(
 			$GLOBALS['jmc_test_post_parents'],
 			$GLOBALS['jmc_test_breadcrumbs'],
-			$GLOBALS['jmc_test_breadcrumbs_rendered']
+			$GLOBALS['jmc_test_breadcrumbs_rendered'],
+			$GLOBALS['jmc_test_attachments'],
+			$GLOBALS['jmc_test_high_priority_element']
 		);
 
 		parent::tearDown();
@@ -148,6 +160,84 @@ final class HeroRenderTest extends TestCase {
 				[ 'palette' => [ 'invalid' ] ],
 				null,
 			],
+		];
+	}
+
+	/**
+	 * The first hero image is a decorative, responsive image that loads first.
+	 */
+	public function test_first_image_loads_at_high_priority(): void {
+		$html = $this->render_hero( [ 'imageId' => self::IMAGE_ID ] );
+
+		self::assertSame( 1, preg_match( '/<div\s+class="jmc-hero__img"\s+aria-hidden="true">\s*(<img [^>]*\/>)\s*<\/div>/', $html, $match ) );
+
+		$image = $match[1];
+
+		self::assertStringContainsString( 'src="https://example.test/uploads/7-full.png"', $image );
+		self::assertStringContainsString( 'class="jmc-image jmc-hero__media"', $image );
+		self::assertStringContainsString( 'alt=""', $image, 'Decorative: no Media Library text.' );
+		self::assertStringContainsString( 'sizes="(min-width: 48rem) 50vw, 180vw"', $image );
+		self::assertStringContainsString( 'loading="eager"', $image );
+		self::assertStringContainsString( 'fetchpriority="high"', $image );
+		self::assertStringContainsString( 'decoding="async"', $image );
+		self::assertStringNotContainsString( '--background-image', $html );
+		self::assertFalse( wp_high_priority_element_flag(), 'The hero takes the page\'s high-priority slot.' );
+	}
+
+	/**
+	 * Only the first hero on a page is prioritised.
+	 */
+	public function test_later_hero_image_is_not_prioritised(): void {
+		$this->render_hero( [ 'imageId' => self::IMAGE_ID ] );
+
+		$html = $this->render_hero( [ 'imageId' => self::IMAGE_ID ] );
+
+		self::assertStringContainsString( '<img ', $html );
+		self::assertStringContainsString( 'decoding="async"', $html );
+		self::assertStringNotContainsString( 'fetchpriority=', $html );
+		self::assertStringNotContainsString( 'loading=', $html, 'Loading is left to WordPress.' );
+	}
+
+	/**
+	 * A hero does not take priority another element has already claimed.
+	 */
+	public function test_image_is_not_prioritised_once_the_slot_is_taken(): void {
+		wp_high_priority_element_flag( false );
+
+		$html = $this->render_hero( [ 'imageId' => self::IMAGE_ID ] );
+
+		self::assertStringNotContainsString( 'fetchpriority=', $html );
+		self::assertStringNotContainsString( 'loading=', $html );
+	}
+
+	/**
+	 * Without a usable image the hero renders no image box and leaves the
+	 * high-priority slot free.
+	 *
+	 * @dataProvider missing_image_provider
+	 *
+	 * @param array<string, mixed> $attributes Block attributes.
+	 */
+	public function test_missing_image_renders_no_image_box( array $attributes ): void {
+		$html = $this->render_hero( $attributes );
+
+		self::assertStringNotContainsString( 'jmc-hero__img', $html );
+		self::assertStringNotContainsString( '<img', $html );
+		self::assertTrue( wp_high_priority_element_flag() );
+	}
+
+	/**
+	 * Attributes that leave the hero without an image.
+	 *
+	 * @return array<string, array{array<string, mixed>}>
+	 */
+	public static function missing_image_provider(): array {
+		return [
+			'omitted'      => [ [] ],
+			'zero'         => [ [ 'imageId' => 0 ] ],
+			'negative'     => [ [ 'imageId' => -7 ] ],
+			'malformed'    => [ [ 'imageId' => [ 7 ] ] ],
+			'not an image' => [ [ 'imageId' => 99 ] ],
 		];
 	}
 

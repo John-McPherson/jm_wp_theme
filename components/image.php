@@ -15,6 +15,8 @@ declare(strict_types=1);
  *     classes?: string|string[],
  *     size?: string,
  *     loading?: 'lazy'|'eager'|false,
+ *     fetchpriority?: 'high'|'low'|'auto',
+ *     decoding?: 'async'|'sync'|'auto',
  *     sizes?: string,
  *     alt?: string
  * } $args
@@ -64,6 +66,22 @@ $image_attributes = [
 		fallback_value: '(max-width: 768px) 100vw, 50vw'
 	),
 ];
+
+// Omitted unless given, so WordPress decides the fetch priority and decoding.
+foreach ( [
+	'fetchpriority' => [ 'high', 'low', 'auto' ],
+	'decoding'      => [ 'async', 'sync', 'auto' ],
+] as $name => $allowed ) {
+	$value = jmc_html_allowed_value(
+		value: $args[ $name ] ?? null,
+		allowed: $allowed,
+		fallback_value: ''
+	);
+
+	if ( '' !== $value ) {
+		$image_attributes[ $name ] = $value;
+	}
+}
 
 // An explicit alt replaces the Media Library text.
 if ( is_string( $args['alt'] ?? null ) ) {

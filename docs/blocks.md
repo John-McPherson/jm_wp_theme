@@ -42,7 +42,7 @@ This inventory is pinned to the current `dev` branch. All current blocks are dyn
 | `jmc/site-logo`       | The theme's inline SVG logo, linked to the homepage                                | Dynamic PHP               | Site chrome; direct inserter disabled; locked against removal in the header part; colour variants are block styles (Follow palette, Brand, Mono dark, Mono light); see [Site logo](#site-logo) |
 | `jmc/cta-banner`      | Call-to-action section with a heading, supporting copy, and one or more buttons     | Dynamic PHP               | Columns, Stacked and Contact Details variations (`layout`); palettes; left/right order (not stacked); defaults to inverse/right/columns; its two columns are fixed but their content is editable; see [Call-to-action banner](#call-to-action-banner) |
 | `jmc/enquiry-form`    | Enquiry form section                                                               | Dynamic PHP + view script | Palettes; single instance; submits without reloading the page and works without JavaScript; stores and emails each enquiry; see [Enquiry form](#enquiry-form) |
-| `jmc/hero`            | Page introduction with composable content and optional decorative background image | Dynamic PHP               | Single-instance support; provides `jmc/variant`; supports default, secondary, and inverse palettes; invalid values fall back to default; on child pages shows breadcrumbs in place of its label (`showBreadcrumbs`); see [Hero breadcrumbs](#hero-breadcrumbs) |
+| `jmc/hero`            | Page introduction with composable content and optional decorative image            | Dynamic PHP               | Single-instance support; provides `jmc/variant`; supports default, secondary, and inverse palettes; invalid values fall back to default; on child pages shows breadcrumbs in place of its label (`showBreadcrumbs`); see [Hero image](#hero-image) and [Hero breadcrumbs](#hero-breadcrumbs) |
 | `jmc/service-grid`    | Introductory content and service cards in one responsive grid              | Dynamic PHP               | Two locked Column children: the intro and `jmc/service-list`; palettes; defaults to default |
 | `jmc/trust-credentials` | Strip of credential logos at the top of the site footer                        | Dynamic PHP               | Direct inserter disabled; allows only `jmc/credential-list`; placed and locked in the footer part; palettes, defaulting to the surrounding palette; renders nothing without logos |
 | `jmc/text-with-image` | Composable text content paired with an image                                       | Dynamic PHP + view script | Palettes and left/right order; defaults to default/right; unlocked: allows `jmc/heading`, `jmc/paragraph`, `jmc/list` and `jmc/button` |
@@ -270,6 +270,17 @@ The Hero block uses the same palette vocabulary in `block.json`, editor controls
 | `inverse` | `jmc-palette--inverse` |
 
 The omitted and declared default value is `default`. PHP treats unexpected palette input as `default`, so malformed or legacy content renders without an undefined-key notice and without an additional palette class. When changing this contract, verify the omitted value, every supported value, and malformed input under WordPress debug mode in both the editor and frontend.
+
+### Hero image
+
+The hero image is usually the page's Largest Contentful Paint element, so it renders as an `<img>` in the initial HTML rather than a CSS background.
+
+| | |
+| --- | --- |
+| Markup | `<div class="jmc-hero__img" aria-hidden="true">` around the [image component](#images): the `full` size with WordPress's `srcset`, `sizes="(min-width: 48rem) 50vw, 180vw"` (180vw on phones, because `object-fit: cover` crops a landscape image in the square phone box to about 1.8× the screen width; the image column from tablet up), `alt=""` (decorative) and `decoding="async"`. No `imageId`, or an attachment that is not an image, renders no image box. |
+| Priority | The first hero image on a page gets `loading="eager"` and `fetchpriority="high"`. It takes core's single high-priority slot (`wp_high_priority_element_flag()`) as it renders, so a later hero, or any image after it, is not also marked high priority, and core's lazy-loading leaves it alone. When another element has already taken the slot, or for a later hero, the hero leaves `loading` and `fetchpriority` to WordPress. |
+| Crop | The image fills its box with `object-fit: cover` and `object-position: center`; the box keeps its size from the layout (square on phones, the text column's height from tablet up), as the background did, and the palette gradient overlays it. |
+| Editor | The same box with an `<img>` of the chosen image (`imageUrl`) and the image picker. |
 
 ### Hero breadcrumbs
 
@@ -1022,7 +1033,7 @@ Keyboard focus (`:focus-visible`) uses the hover colours plus a 2px `--jmc-text-
 
 Background images are decorative: they must not contain information needed to understand the page. A meaningful image must render as an `<img>` or image block with appropriate alternative-text handling.
 
-`components/image.php` renders a Media Library image with `wp_get_attachment_image()`. Its arguments are `image_id` (required; nothing renders without it), `classes`, `size` (a registered image size or `full`; default and fallback `large`), `sizes` (default `(max-width: 768px) 100vw, 50vw`), `loading` and `alt`. Without `alt`, the Media Library alternative text is used; a string `alt` replaces it, trimmed, and an empty string marks the image as decorative. `loading` is `lazy` (default and fallback for unsupported values), `eager` for images above the fold, or `false` to omit the attribute and let WordPress choose.
+`components/image.php` renders a Media Library image with `wp_get_attachment_image()`. Its arguments are `image_id` (required; nothing renders without it), `classes`, `size` (a registered image size or `full`; default and fallback `large`), `sizes` (default `(max-width: 768px) 100vw, 50vw`), `loading`, `fetchpriority`, `decoding` and `alt`. Without `alt`, the Media Library alternative text is used; a string `alt` replaces it, trimmed, and an empty string marks the image as decorative. `loading` is `lazy` (default and fallback for unsupported values), `eager` for images above the fold, or `false` to omit the attribute and let WordPress choose. `fetchpriority` (`high`, `low` or `auto`) and `decoding` (`async`, `sync` or `auto`) are output only when given a supported value; otherwise WordPress decides them.
 
 ## Deprecation
 

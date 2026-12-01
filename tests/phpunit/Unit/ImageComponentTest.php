@@ -243,6 +243,88 @@ final class ImageComponentTest extends TestCase {
 	}
 
 	/**
+	 * Fetch priority and decoding are omitted unless given, so WordPress
+	 * decides them.
+	 */
+	public function test_omits_priority_and_decoding_by_default(): void {
+		$html = $this->render_image( [ 'image_id' => 7 ] );
+
+		self::assertStringNotContainsString( 'fetchpriority=', $html );
+		self::assertStringNotContainsString( 'decoding=', $html );
+	}
+
+	/**
+	 * Supported fetch priority and decoding values are output.
+	 *
+	 * @dataProvider priority_and_decoding_provider
+	 *
+	 * @param string $name  Attribute name.
+	 * @param string $value Attribute value.
+	 */
+	public function test_applies_priority_and_decoding( string $name, string $value ): void {
+		$html = $this->render_image(
+			[
+				'image_id' => 7,
+				$name      => $value,
+			]
+		);
+
+		self::assertStringContainsString( "{$name}=\"{$value}\"", $html );
+	}
+
+	/**
+	 * Supported fetch priority and decoding values.
+	 *
+	 * @return array<string, array{string, string}>
+	 */
+	public function priority_and_decoding_provider(): array {
+		return [
+			'high priority'  => [ 'fetchpriority', 'high' ],
+			'low priority'   => [ 'fetchpriority', 'low' ],
+			'auto priority'  => [ 'fetchpriority', 'auto' ],
+			'async decoding' => [ 'decoding', 'async' ],
+			'sync decoding'  => [ 'decoding', 'sync' ],
+			'auto decoding'  => [ 'decoding', 'auto' ],
+		];
+	}
+
+	/**
+	 * Unsupported fetch priority and decoding values are omitted.
+	 *
+	 * @dataProvider invalid_priority_and_decoding_provider
+	 *
+	 * @param mixed $value Attribute value.
+	 */
+	public function test_omits_invalid_priority_and_decoding( mixed $value ): void {
+		$html = $this->render_image(
+			[
+				'image_id'      => 7,
+				'fetchpriority' => $value,
+				'decoding'      => $value,
+			]
+		);
+
+		self::assertStringNotContainsString( 'fetchpriority=', $html );
+		self::assertStringNotContainsString( 'decoding=', $html );
+	}
+
+	/**
+	 * Unsupported fetch priority and decoding values.
+	 *
+	 * @return array<string, array{mixed}>
+	 */
+	public function invalid_priority_and_decoding_provider(): array {
+		return [
+			'unknown'    => [ 'urgent' ],
+			'empty'      => [ '' ],
+			'wrong case' => [ 'High' ],
+			'null'       => [ null ],
+			'true'       => [ true ],
+			'array'      => [ [ 'high' ] ],
+		];
+	}
+
+	/**
 	 * Missing or unknown images render nothing.
 	 *
 	 * @dataProvider missing_image_provider

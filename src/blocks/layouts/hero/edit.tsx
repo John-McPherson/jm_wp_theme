@@ -71,13 +71,6 @@ export default function Edit( { attributes, setAttributes, context } ) {
 		}
 	);
 
-	const imageProps = {
-		className: 'jmc-hero__img',
-		style: {
-			'--background-image': imageUrl ? `url("${ imageUrl }")` : 'none',
-		} as React.CSSProperties,
-	};
-
 	return (
 		<>
 			<Sidebar>
@@ -121,7 +114,15 @@ export default function Edit( { attributes, setAttributes, context } ) {
 					) }
 					{ innerBlocks }
 				</div>
-				<div { ...imageProps }>
+				<div className="jmc-hero__img">
+					{ imageUrl && (
+						// Decorative, as on the frontend (render.php).
+						<img
+							className="jmc-image jmc-hero__media"
+							src={ imageUrl }
+							alt=""
+						/>
+					) }
 					<MediaInput { ...bind.media( 'imageId', 'imageUrl' ) } />
 				</div>
 			</section>

@@ -113,32 +113,30 @@ describe( 'Hero edit', () => {
 	} );
 
 	describe( 'image', () => {
-		it( 'shows the chosen image as the background', () => {
+		it( 'shows the chosen image as a decorative image', () => {
 			renderEdit( {
 				imageId: 4,
 				imageUrl: 'https://example.com/van.jpg',
 			} );
 
 			const image = document.querySelector(
-				'.jmc-hero__img'
-			) as HTMLElement;
+				'.jmc-hero__img > img.jmc-hero__media'
+			) as HTMLImageElement;
 
-			expect( image.style.getPropertyValue( '--background-image' ) ).toBe(
-				'url("https://example.com/van.jpg")'
+			expect( image.getAttribute( 'src' ) ).toBe(
+				'https://example.com/van.jpg'
 			);
+			expect( image.getAttribute( 'alt' ) ).toBe( '' );
 			expect(
 				screen.getByRole( 'button', { name: 'Replace image' } )
 			).toBeTruthy();
 		} );
 
-		it( 'has no background without an image', () => {
+		it( 'shows no image without one chosen', () => {
 			renderEdit();
 
-			expect(
-				(
-					document.querySelector( '.jmc-hero__img' ) as HTMLElement
-				 ).style.getPropertyValue( '--background-image' )
-			).toBe( 'none' );
+			expect( document.querySelector( '.jmc-hero__img' ) ).toBeTruthy();
+			expect( document.querySelector( '.jmc-hero__img img' ) ).toBeNull();
 		} );
 
 		it( 'saves the chosen image’s ID and URL', () => {

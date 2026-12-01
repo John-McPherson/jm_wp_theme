@@ -1,6 +1,6 @@
 <?php
 /**
- * Render the hero block layout with optional background image and palette.
+ * Render the hero block layout with an optional image and palette.
  *
  * On child pages the hero shows the core Breadcrumbs trail in place of its
  * label, unless the editor has turned breadcrumbs off.
@@ -50,10 +50,6 @@ $image_id = jmc_args_int(
 );
 
 
-$image_url = 0 < $image_id
-	? wp_get_attachment_image_url( $image_id, 'full' )
-	: false;
-
 $section_attributes = [
 	'id'      => $attributes['anchor'] ?? null,
 	'classes' => [
@@ -71,13 +67,46 @@ $image_attributes = [
 	'aria-hidden' => 'true',
 ];
 
-if ( is_string( $image_url ) && '' !== $image_url ) {
-	$image_attributes['style'] = [
-		'--background-image' => sprintf(
-			"url('%s')",
-			esc_url( $image_url )
-		),
-	];
+$image_html = '';
+
+if ( 0 < $image_id ) {
+	// The hero image is the page's Largest Contentful Paint candidate, so it
+	// loads eagerly at high priority, unless an earlier element on the page
+	// (such as a first hero) has already taken core's single high-priority
+	// slot. The slot is taken straight away: inside post content core only
+	// marks it once the_content has filtered the images, too late to stop a
+	// second hero in the same content also claiming it.
+	$is_priority_image = wp_high_priority_element_flag();
+
+	if ( $is_priority_image ) {
+		wp_high_priority_element_flag( false );
+	}
+
+	ob_start();
+
+	jmc_component(
+		name: 'image',
+		args: [
+			'image_id'      => $image_id,
+			'classes'       => 'jmc-hero__media',
+			'size'          => 'full',
+			// Full width on phones, the image column from tablet ($tablet) up.
+			'sizes'         => '(min-width: 48rem) 50vw, 180vw',
+			// Decorative, like the background it replaced.
+			'alt'           => '',
+			// Later heroes leave loading to WordPress and the browser.
+			'loading'       => $is_priority_image ? 'eager' : false,
+			'fetchpriority' => $is_priority_image ? 'high' : null,
+			'decoding'      => 'async',
+		]
+	);
+
+	$image_html = trim( (string) ob_get_clean() );
+
+	// Hand the slot back when the attachment is not an image.
+	if ( $is_priority_image && '' === $image_html ) {
+		wp_high_priority_element_flag( true );
+	}
 }
 
 // Breadcrumbs are on unless explicitly turned off.
@@ -147,7 +176,12 @@ if ( '' !== $breadcrumbs ) {
 		?>
 	</div>
 
-	<?php if ( is_string( $image_url ) && '' !== $image_url ) : ?>
-		<div <?php jmc_the_attributes( $image_attributes ); ?>></div>
+	<?php if ( '' !== $image_html ) : ?>
+		<div <?php jmc_the_attributes( $image_attributes ); ?>>
+			<?php
+			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Generated and escaped by wp_get_attachment_image() in the image component.
+			echo $image_html;
+			?>
+		</div>
 	<?php endif; ?>
 </section>
