@@ -71,14 +71,13 @@ const navigationContent = (
 
 /**
  * Wait until the navigation script has enhanced the menu, so a scan never
- * sees the no-JavaScript markup mid-switch.
+ * sees the menu before its toggles and submenus are set up. The script runs
+ * in the footer, before the page's `load` event.
  *
  * @param page Page.
  */
 const waitForNavigation = async ( page: Page ) => {
-	await expect(
-		page.locator( '.jmc-header .jmc-navigation' )
-	).not.toHaveClass( /no-js/ );
+	await page.waitForLoadState( 'load' );
 };
 
 const desktop = { width: 1280, height: 800 };

@@ -42,10 +42,6 @@ export class MainNavigation {
 
 		this.handleResize();
 		this.submenus?.init();
-
-		setTimeout( () => {
-			this.navigation?.classList.remove( 'no-js' );
-		}, 10 );
 	}
 
 	private toggleMenu = (): void => {

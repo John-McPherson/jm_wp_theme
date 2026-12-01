@@ -4,7 +4,7 @@ import { MainNavigation } from './view';
 
 const renderNavigation = (): void => {
 	document.body.innerHTML = `
-		<nav class="jmc-navigation no-js">
+		<nav class="jmc-navigation">
 			<button class="jmc-navigation__toggle" aria-expanded="false"></button>
 			<ul class="jmc-navigation__list"><li><a href="/">Home</a></li></ul>
 		</nav>
@@ -13,7 +13,6 @@ const renderNavigation = (): void => {
 
 describe( 'MainNavigation', () => {
 	beforeEach( () => {
-		vi.useFakeTimers();
 		renderNavigation();
 		Object.defineProperty( window, 'matchMedia', {
 			writable: true,
@@ -22,15 +21,12 @@ describe( 'MainNavigation', () => {
 	} );
 
 	afterEach( () => {
-		vi.useRealTimers();
 		document.body.innerHTML = '';
 	} );
 
 	it( 'initialises a closed enhanced mobile menu', () => {
 		new MainNavigation().init();
-		vi.runAllTimers();
 
-		const navigation = document.querySelector( '.jmc-navigation' );
 		const button = document.querySelector< HTMLButtonElement >(
 			'.jmc-navigation__toggle'
 		);
@@ -38,14 +34,12 @@ describe( 'MainNavigation', () => {
 			'.jmc-navigation__list'
 		);
 
-		expect( navigation?.classList.contains( 'no-js' ) ).toBe( false );
 		expect( button?.getAttribute( 'aria-expanded' ) ).toBe( 'false' );
 		expect( list?.hidden ).toBe( true );
 	} );
 
 	it( 'opens, closes on Escape, and restores focus to the toggle', () => {
 		new MainNavigation().init();
-		vi.runAllTimers();
 
 		const button = document.querySelector< HTMLButtonElement >(
 			'.jmc-navigation__toggle'
@@ -70,7 +64,7 @@ describe( 'MainNavigation', () => {
 
 	it( 'lets Escape close an open submenu before the primary menu', () => {
 		document.body.innerHTML = `
-			<nav class="jmc-navigation no-js">
+			<nav class="jmc-navigation">
 				<button class="jmc-navigation__toggle" aria-expanded="false"></button>
 				<ul class="jmc-navigation__list">
 					<li>
@@ -105,7 +99,7 @@ describe( 'MainNavigation', () => {
 
 	it( 'shows submenus expanded inside the mobile menu', () => {
 		document.body.innerHTML = `
-			<nav class="jmc-navigation no-js">
+			<nav class="jmc-navigation">
 				<button class="jmc-navigation__toggle" aria-expanded="false"></button>
 				<ul class="jmc-navigation__list">
 					<li>

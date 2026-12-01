@@ -34,13 +34,12 @@ const MENU_LINKS = [
 
 /**
  * The navigation's structure, for comparing the editor preview with the
- * frontend: whether it is enhanced, and each list item's classes and label.
+ * frontend: each list item's classes and label.
  *
  * @param navigation The `.jmc-navigation` element.
  */
 const navigationShape = ( navigation: Locator ) =>
 	navigation.evaluate( ( element ) => ( {
-		enhanced: ! element.classList.contains( 'no-js' ),
 		items: Array.from(
 			element.querySelectorAll( ':scope > .jmc-navigation__list > li' ),
 			( item ) => ( {
@@ -172,7 +171,6 @@ test.describe( 'header and footer workflows', { tag: '@desktop' }, () => {
 				menu.getByRole( 'link', { name: 'Call Chrome E2E' } )
 			).toHaveAttribute( 'href', /^tel:/ );
 
-			await expect( menu ).not.toHaveClass( /no-js/ );
 			expect( await navigationShape( menu ) ).toEqual( editorShape );
 			expect( editorShape.items.at( -1 )?.classes ).toEqual( [
 				'jmc-navigation__item',
