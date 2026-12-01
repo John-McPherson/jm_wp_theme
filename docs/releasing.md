@@ -8,17 +8,7 @@ This is a structural gate, not a complete release test. Packaging remains Unix-s
 
 ## Versioning and milestones
 
-Use semantic versioning. The active plan is:
-
-| Milestone | Outcome |
-| --- | --- |
-| `v0.2.0 – Site Foundations` | Header, footer, navigation, templates, patterns, and essential site-building blocks |
-| `v0.3.0 – Block Stabilisation` | Consistent block/component contracts and resolved implementation defects |
-| `v0.4.0 – Quality & Testing` | Behavioural tests, stricter TypeScript, E2E, and accessibility automation |
-| `v0.5.0 – Release Hardening` | Portable deterministic packaging and clean-install verification |
-| `v1.0.0 – Production Release` | Complete content, final QA, and supported production release |
-
-See [Roadmap and issue workflow](roadmap.md) for completion criteria.
+Use semantic versioning. Each version milestone in [GitHub milestones](https://github.com/John-McPherson/jm_wp_theme/milestones) names the release it delivers and states its scope and completion criteria there; this document does not repeat them. See [Roadmap and issue workflow](roadmap.md) for how issues are assigned to milestones.
 
 Each completed sprint ships as a patch release (for example `0.2.0` → `0.2.1`), versioned and tagged when it reaches `main`. Completing a milestone takes the minor or major version it names.
 
@@ -79,17 +69,17 @@ Exact backup, health-check, and rollback commands are still to be added before `
 
 The site is hosted on WP Engine. [`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml) builds the theme with `npm run package` and deploys `dist/` on every push to a deployment branch, including merged pull requests:
 
-| Branch | GitHub environment | WP Engine environment | Approval |
-| --- | --- | --- | --- |
-| `dev` | `development` | Development (`amcesdev`) | None |
-| `staging` | `staging` | Staging | None |
-| `main` | `production` | Production | Required reviewer |
+| Branch    | GitHub environment | WP Engine environment    | Approval          |
+| --------- | ------------------ | ------------------------ | ----------------- |
+| `dev`     | `development`      | Development (`amcesdev`) | None              |
+| `staging` | `staging`          | Staging                  | None              |
+| `main`    | `production`       | Production               | Required reviewer |
 
 Each run:
 
 1. Gets the package:
-   - `dev` and `staging` install locked npm and Composer dependencies and run `npm run package`.
-   - `main` does not build. It downloads the package staging deployed for the same git tree (`git rev-parse HEAD^{tree}`), so production receives exactly the files tested on staging. Merging `staging` into `main` keeps the tree. If staging has not deployed that tree, the production deploy fails.
+    - `dev` and `staging` install locked npm and Composer dependencies and run `npm run package`.
+    - `main` does not build. It downloads the package staging deployed for the same git tree (`git rev-parse HEAD^{tree}`), so production receives exactly the files tested on staging. Merging `staging` into `main` keeps the tree. If staging has not deployed that tree, the production deploy fails.
 2. Checks the essential files are in `dist/`.
 3. Syncs `dist/` to `wp-content/themes/amc_electrical/` over the WP Engine SSH Gateway with `--delete` (limited to the theme directory), lints PHP, and clears the cache.
 4. After a successful deploy, uploads `dist/` as the artifact `theme-<branch>-<tree>` (kept 30 days for `dev`, 90 for `staging` and `main`).
@@ -242,9 +232,9 @@ Connecting the business domain (#180) is part of the `v1.0.0` launch and happens
 4. Confirm **Settings → General** shows the domain for both the WordPress Address and Site Address.
 5. Replace stored URLs over SSH on production:
 
-   ```bash
-   wp search-replace 'https://<install>.wpenginepowered.com' 'https://<domain>' --skip-columns=guid
-   ```
+    ```bash
+    wp search-replace 'https://<install>.wpenginepowered.com' 'https://<domain>' --skip-columns=guid
+    ```
 
 6. Untick **Discourage search engines** on production only.
 7. Check the email provider's [DNS records](#dns-records) are in place and passing.
