@@ -412,7 +412,8 @@ const JMC_ENQUIRY_RETENTION_DAYS = 365;
  *
  * `accepted` means stored but not yet handed to the mail provider, `sent`
  * means the mail provider accepted it (not that it reached the inbox), and
- * `failed` means the hand-off failed and the enquiry needs resending.
+ * `failed` means the business didn't get it (the hand-off failed, or it went
+ * to the test inbox during production test mode) and it needs resending.
  *
  * @return array<string, string> Status => label.
  */
@@ -422,6 +423,28 @@ function jmc_enquiry_statuses(): array {
 		'sent'     => __( 'Sent', 'jmc-theme' ),
 		'failed'   => __( 'Failed', 'jmc-theme' ),
 	];
+}
+
+/**
+ * Decide an enquiry's status after a delivery attempt.
+ *
+ * In production, an enquiry the mail provider accepted while test mode sent
+ * it to the test inbox never reached the business, so it is `failed` and
+ * stays flagged for resending. Outside production every enquiry is a test,
+ * so the test inbox counts as `sent`.
+ *
+ * @param bool   $sent        Whether the mail provider accepted the message.
+ * @param string $environment Environment type, as `wp_get_environment_type()` returns.
+ * @param string $destination `live`, `test` or `blocked`, from `jmc_mail_destination()`.
+ *
+ * @return string `sent` or `failed`.
+ */
+function jmc_enquiry_delivery_status( bool $sent, string $environment, string $destination ): string {
+	if ( ! $sent ) {
+		return 'failed';
+	}
+
+	return 'production' === $environment && 'test' === $destination ? 'failed' : 'sent';
 }
 
 /**

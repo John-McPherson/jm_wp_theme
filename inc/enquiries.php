@@ -142,14 +142,20 @@ function jmc_send_enquiry( int $post_id ): bool {
 		$error = $mail_error->get_error_message();
 	};
 
+	$routing = jmc_mail_routing();
+
 	add_action( 'wp_mail_failed', $capture );
 	$sent = '' !== $to && wp_mail( $to, $email['subject'], $email['body'], $email['headers'] );
 	remove_action( 'wp_mail_failed', $capture );
+
+	$status = jmc_enquiry_delivery_status( $sent, $routing['environment'], $routing['destination'] );
 
 	if ( '' === $to ) {
 		$error = __( 'No business email address or admin email address is set.', 'jmc-theme' );
 	} elseif ( ! $sent && '' === $error ) {
 		$error = __( 'The mail provider did not accept the message.', 'jmc-theme' );
+	} elseif ( $sent && 'failed' === $status ) {
+		$error = __( 'Email test mode was on, so this went to the test inbox, not the business. Resend it once test mode is off.', 'jmc-theme' );
 	}
 
 	update_post_meta(
@@ -157,7 +163,7 @@ function jmc_send_enquiry( int $post_id ): bool {
 		JMC_ENQUIRY_ATTEMPTS_META,
 		absint( get_post_meta( $post_id, JMC_ENQUIRY_ATTEMPTS_META, true ) ) + 1
 	);
-	update_post_meta( $post_id, JMC_ENQUIRY_STATUS_META, $sent ? 'sent' : 'failed' );
+	update_post_meta( $post_id, JMC_ENQUIRY_STATUS_META, $status );
 	update_post_meta( $post_id, JMC_ENQUIRY_ERROR_META, $error );
 
 	if ( ! $sent ) {
@@ -585,10 +591,16 @@ add_action(
 
 		$sent = jmc_send_enquiry( $post_id );
 
+		if ( $sent && 'sent' !== jmc_get_enquiry_status( $post_id ) ) {
+			$result = 'test';
+		} else {
+			$result = $sent ? 'sent' : 'failed';
+		}
+
 		wp_safe_redirect(
 			add_query_arg(
 				'jmc_resent',
-				$sent ? 'sent' : 'failed',
+				$result,
 				wp_get_referer() ? wp_get_referer() : admin_url( 'edit.php?post_type=' . JMC_ENQUIRY_POST_TYPE )
 			)
 		);
@@ -627,11 +639,16 @@ add_action(
 				'<div class="notice notice-error is-dismissible"><p>%s</p></div>',
 				esc_html__( 'The enquiry still couldn’t be sent. Check the business email address in Settings → Business and the site’s email (SMTP) settings, then try again.', 'jmc-theme' )
 			);
+		} elseif ( 'test' === $resent ) {
+			printf(
+				'<div class="notice notice-warning is-dismissible"><p>%s</p></div>',
+				esc_html__( 'Email test mode is on, so the enquiry went to the test inbox, not the business. Resend it once test mode is off.', 'jmc-theme' )
+			);
 		}
 
 		$failed = jmc_count_failed_enquiries();
 
-		if ( 0 === $failed || 'failed' === $resent ) {
+		if ( 0 === $failed || in_array( $resent, [ 'failed', 'test' ], true ) ) {
 			return;
 		}
 
