@@ -68,9 +68,25 @@ Every palette keeps the same slugs, names and order as `theme.json`, including `
 
 ## Typography
 
-- **Work Sans**: display and heading roles.
-- **Source Sans 3**: body copy.
-- **JetBrains Mono**: code or deliberately technical labels.
+- **Work Sans** (400, 600, 700): display and heading roles.
+- **Source Sans 3** (400, 600): body copy. Bold body text uses the 600 file.
+- **Monospace** (`mono` slug): the system monospace stack for `code`, `pre`, `kbd` and `samp`. No font file is shipped.
+
+### Font files
+
+The WOFF2 files in `src/assets/fonts` are subset to Google Fonts' Latin and Latin Extended ranges, which cover £, €, accented names, typographic quotes and dashes. Each `fontFace` in `theme.json` declares the same `unicodeRange`, so a character outside it falls back to the next font in the stack instead of rendering a missing glyph. The `kern`, `liga` and other default OpenType features are kept, plus lining, oldstyle, proportional and tabular figures.
+
+To add a face or change the range:
+
+1. Put the full upstream WOFF2 file in `src/assets/fonts`. To restore a file to its full glyph set, check it out from the git history.
+2. Install fontTools with Brotli: `pip install fonttools brotli` (a virtual environment is fine; `pyftsubset` must be on the `PATH`).
+3. Run `npm run fonts:subset`. It rewrites every file in place and is safe to rerun.
+4. If you changed `UNICODES` in `scripts/fonts/subset.sh`, copy it to every `unicodeRange` in `theme.json`. `FontsTest` fails when they differ or a registered file is missing.
+5. Run `npm run build` to copy the files to `build/assets/fonts`.
+
+`inc/fonts.php` preloads `SourceSans3-Regular.woff2`, the face the body copy, navigation and hero text use above the fold. Keep its URL in step with `theme.json`, or the browser downloads the file twice. Don't preload more faces without measuring: each one competes with the hero image.
+
+The home page loads about 139 KiB of fonts (Work Sans 400 and 600, Source Sans 3 400 and 600). The budget is 150 KB.
 
 The `d*`, `h*`, and `p*` sizes control appearance only. Visual typography must not dictate semantic HTML: choose heading levels from document structure, then apply the appropriate visual role.
 
