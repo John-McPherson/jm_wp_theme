@@ -50,6 +50,7 @@ const SAVES_INNER_BLOCKS = [
 	'jmc/list',
 	'jmc/cta-banner',
 	'jmc/hero',
+	'jmc/prose',
 	'jmc/service-grid',
 	'jmc/text-with-image',
 	'jmc/trust-credentials',

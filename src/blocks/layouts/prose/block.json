@@ -1,0 +1,71 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "jmc/prose",
+  "version": "0.2.2",
+  "title": "Prose",
+  "category": "jmc-section",
+  "icon": "text-page",
+  "description": "Long-form text, such as a policy or statement, built from headings, paragraphs and lists in a readable line length.",
+  "keywords": ["text", "legal", "policy", "article", "long-form"],
+  "attributes": {
+    "palette": {
+      "type": "string",
+      "enum": ["default", "secondary", "inverse"],
+      "default": "default"
+    }
+  },
+  "example": {
+    "attributes": {
+      "palette": "default"
+    },
+    "innerBlocks": [
+      {
+        "name": "jmc/heading",
+        "attributes": {
+          "text": "How we use your information",
+          "level": "2"
+        }
+      },
+      {
+        "name": "jmc/paragraph",
+        "attributes": {
+          "text": "We only use the details you give us to reply to your enquiry and to carry out the work you ask for."
+        }
+      },
+      {
+        "name": "jmc/heading",
+        "attributes": {
+          "text": "What we keep",
+          "level": "3"
+        }
+      },
+      {
+        "name": "jmc/list",
+        "attributes": {
+          "listStyle": "bullet"
+        },
+        "innerBlocks": [
+          {
+            "name": "jmc/list-item",
+            "attributes": { "text": "Your name and contact details" }
+          },
+          {
+            "name": "jmc/list-item",
+            "attributes": { "text": "The address of the job" }
+          }
+        ]
+      }
+    ],
+    "viewportWidth": 1200
+  },
+  "supports": {
+    "anchor": true,
+    "html": false
+  },
+  "textdomain": "jmc-theme",
+  "editorScript": "file:./index.js",
+  "editorStyle": "file:./index.css",
+  "style": "file:./style-index.css",
+  "render": "file:./render.php"
+}

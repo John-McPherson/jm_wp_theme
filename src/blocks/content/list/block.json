@@ -25,7 +25,7 @@
     "jmc/listIcon": "icon"
   },
   "allowedBlocks": [ "jmc/list-item" ],
-  "ancestor": [ "jmc/text-with-image", "jmc/cta-banner" ],
+  "ancestor": [ "jmc/text-with-image", "jmc/cta-banner", "jmc/prose" ],
   "example": {
     "attributes": {
       "listStyle": "icon",

@@ -90,11 +90,58 @@ final class LegalPagesTest extends TestCase {
 		);
 
 		foreach ( $inserted as $post ) {
-			self::assertStringStartsWith( "<!-- wp:paragraph -->\n<p>Placeholder: replace this text with the site’s {$post['post_title']}.", $post['post_content'] );
-			self::assertStringContainsString( 'reviewed by someone qualified before this page is published', $post['post_content'] );
+			$text = $this->placeholder_text( $post['post_content'] );
+
+			self::assertStringStartsWith( "Placeholder: replace this text with the site’s {$post['post_title']}.", $text );
+			self::assertStringContainsString( 'reviewed by someone qualified before this page is published', $text );
 		}
 
 		self::assertSame( self::ALL_SLUGS, $GLOBALS['jmc_test_options']['jmc_legal_pages'] );
+	}
+
+	/**
+	 * New pages start with one prose section holding the placeholder
+	 * paragraph, so the legal text can be written with headings, paragraphs
+	 * and lists.
+	 */
+	public function test_new_pages_start_with_a_prose_section(): void {
+		jmc_ensure_legal_pages();
+
+		foreach ( $GLOBALS['jmc_test_inserted_posts'] as $post ) {
+			self::assertSame(
+				[
+					[
+						'blockName'    => 'jmc/prose',
+						'attrs'        => [],
+						'innerBlocks'  => [
+							[
+								'blockName'    => 'jmc/paragraph',
+								'attrs'        => [ 'text' => $this->placeholder_text( $post['post_content'] ) ],
+								'innerBlocks'  => [],
+								'innerHTML'    => '',
+								'innerContent' => [],
+							],
+						],
+						'innerHTML'    => '',
+						'innerContent' => [ null ],
+					],
+				],
+				parse_blocks( $post['post_content'] )
+			);
+		}
+	}
+
+	/**
+	 * Return the placeholder paragraph's text from a new page's content.
+	 *
+	 * @param string $content Page content, as serialised by the doubles.
+	 *
+	 * @return string The paragraph text, or an empty string.
+	 */
+	private function placeholder_text( string $content ): string {
+		$text = parse_blocks( $content )[0]['innerBlocks'][0]['attrs']['text'] ?? '';
+
+		return is_string( $text ) ? $text : '';
 	}
 
 	/**

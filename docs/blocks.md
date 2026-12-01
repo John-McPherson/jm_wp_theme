@@ -34,15 +34,16 @@ This inventory is pinned to the current `dev` branch. All current blocks are dyn
 | `jmc/footer-legal`    | Site credit, copyright notice with the current year, and links from the `legal` menu | Dynamic PHP              | Restricted to `jmc/footer`; direct inserter disabled; single instance; locked against removal in the footer part      |
 | `jmc/header-cta`      | Optional header button, primary or secondary, linking to a page, URL, phone number or email address, or to the business phone, email or WhatsApp; see [Header call-to-action](#header-call-to-action) | Dynamic PHP               | Restricted to `jmc/navigation`; direct inserter disabled; single instance; locked against removal in the header part   |
 | `jmc/navigation`      | Primary navigation rendered from a selected `wp_navigation` menu, with one level of submenus | Dynamic PHP + view script | Site chrome; direct inserter disabled; allows only `jmc/header-cta`, rendered as the last menu item                     |
-| `jmc/heading`         | Semantic heading with configurable level                                           | Dynamic PHP               | Uses `jmc/variant` context; level defaults to `2` and is set from the **Heading level** sidebar control, which offers H2–H6 (H1 is left to the page title and hero; an existing unlocked H1 keeps the option so it can be moved down); `lockLevel` (default `false`) hides that control so templates and patterns can fix a heading's level (the hero H1s use it). It is editor-only: the saved `level` is rendered as is, never forced to `1`; insertable only inside `jmc/text-with-image`, `jmc/hero`, `jmc/cta-banner` and `jmc/service-grid` (`ancestor`) |
-| `jmc/list`            | Styled list of short points with icon, bullet or number markers                    | Dynamic PHP               | `listStyle` `icon` (default), `bullet` or `number`; `icon` from a fixed Lucide set; provides `jmc/listStyle` and `jmc/listIcon`; allows only `jmc/list-item`; insertable only inside `jmc/text-with-image` and `jmc/cta-banner` (`ancestor`); renders nothing when empty; see [Lists](#lists) |
+| `jmc/heading`         | Semantic heading with configurable level                                           | Dynamic PHP               | Uses `jmc/variant` context; level defaults to `2` and is set from the **Heading level** sidebar control, which offers H2–H6 (H1 is left to the page title and hero; an existing unlocked H1 keeps the option so it can be moved down); `lockLevel` (default `false`) hides that control so templates and patterns can fix a heading's level (the hero H1s use it). It is editor-only: the saved `level` is rendered as is, never forced to `1`; insertable only inside `jmc/text-with-image`, `jmc/hero`, `jmc/cta-banner`, `jmc/service-grid` and `jmc/prose` (`ancestor`) |
+| `jmc/list`            | Styled list of short points with icon, bullet or number markers                    | Dynamic PHP               | `listStyle` `icon` (default), `bullet` or `number`; `icon` from a fixed Lucide set; provides `jmc/listStyle` and `jmc/listIcon`; allows only `jmc/list-item`; insertable only inside `jmc/text-with-image`, `jmc/cta-banner` and `jmc/prose` (`ancestor`); renders nothing when empty; see [Lists](#lists) |
 | `jmc/list-item`       | One point in a `jmc/list`                                                          | Dynamic PHP               | Restricted to `jmc/list`; bold, italic and links only; Enter starts the next item; renders nothing without visible text |
-| `jmc/paragraph`       | Paragraph or small label text                                                      | Dynamic PHP               | `default` and `label` variations; uses `jmc/variant`; insertable only inside `jmc/text-with-image`, `jmc/hero`, `jmc/cta-banner` and `jmc/service-grid` (`ancestor`) |
+| `jmc/paragraph`       | Paragraph or small label text                                                      | Dynamic PHP               | `default` and `label` variations; uses `jmc/variant`; insertable only inside `jmc/text-with-image`, `jmc/hero`, `jmc/cta-banner`, `jmc/service-grid` and `jmc/prose` (`ancestor`) |
 | `jmc/service-list`    | Linked cards for the published child pages of a parent page, or for chosen pages | Dynamic PHP               | Restricted to `jmc/service-grid`; direct inserter disabled; parent page, **Choose pages** toggle and ordered page picker; card heading level `2`–`6`, default `3`; editable link cue text, default “Learn more”; previewed in the editor with `ServerSideRender`; see [Services grid](#services-grid) |
 | `jmc/site-logo`       | The theme's inline SVG logo, linked to the homepage                                | Dynamic PHP               | Site chrome; direct inserter disabled; locked against removal in the header part; colour variants are block styles (Follow palette, Brand, Mono dark, Mono light); see [Site logo](#site-logo) |
 | `jmc/cta-banner`      | Call-to-action section with a heading, supporting copy, and one or more buttons     | Dynamic PHP               | Columns, Stacked and Contact Details variations (`layout`); palettes; left/right order (not stacked); defaults to inverse/right/columns; its two columns are fixed but their content is editable; see [Call-to-action banner](#call-to-action-banner) |
 | `jmc/enquiry-form`    | Enquiry form section                                                               | Dynamic PHP + view script | Palettes; single instance; submits without reloading the page and works without JavaScript; stores and emails each enquiry; see [Enquiry form](#enquiry-form) |
 | `jmc/hero`            | Page introduction with composable content and optional decorative background image | Dynamic PHP               | Single-instance support; provides `jmc/variant`; supports default, secondary, and inverse palettes; invalid values fall back to default; on child pages shows breadcrumbs in place of its label (`showBreadcrumbs`); see [Hero breadcrumbs](#hero-breadcrumbs) |
+| `jmc/prose`           | Long-form text, such as a policy or statement, in a readable line length          | Dynamic PHP               | Palettes; defaults to default; unlocked: allows `jmc/heading`, `jmc/paragraph` and `jmc/list`, starting with an H2 and a paragraph; renders nothing when empty; new legal pages start with one; see [Prose](#prose) |
 | `jmc/service-grid`    | Introductory content and service cards in one responsive grid              | Dynamic PHP               | Two locked Column children: the intro and `jmc/service-list`; palettes; defaults to default |
 | `jmc/trust-credentials` | Strip of credential logos at the top of the site footer                        | Dynamic PHP               | Direct inserter disabled; allows only `jmc/credential-list`; placed and locked in the footer part; palettes, defaulting to the surrounding palette; renders nothing without logos |
 | `jmc/text-with-image` | Composable text content paired with an image                                       | Dynamic PHP + view script | Palettes and left/right order; defaults to default/right; unlocked: allows `jmc/heading`, `jmc/paragraph`, `jmc/list` and `jmc/button` |
@@ -130,6 +131,7 @@ Kept up to date with each block's `block.json`. All blocks are `apiVersion` 3, v
 | `jmc/cta-banner` | `jmc-section` | Top level | `palette` [default\|secondary\|inverse] = `inverse`; `order` [left\|right] = `right`; `layout` [columns\|stacked\|contact] = `columns` | Yes | anchor | `jmc-section jmc-cta-banner` |
 | `jmc/enquiry-form` | `jmc-section` | Top level | `palette` [default\|secondary\|inverse] = `default`; `submitText` string = `Send enquiry` | Yes | anchor, multiple: false | `jmc-section jmc-enquiry-form` |
 | `jmc/hero` | `jmc-section` | Top level | `imageId` number = `0`; `imageUrl` string = `""`; `variant` [hero] = `hero`; `palette` [default\|secondary\|inverse] = `default`; `showBreadcrumbs` boolean = `true` | Yes | anchor, multiple: false | `jmc-section jmc-hero` |
+| `jmc/prose` | `jmc-section` | Top level | `palette` [default\|secondary\|inverse] = `default` | Yes | anchor | `jmc-section jmc-prose` |
 | `jmc/service-grid` | `jmc-section` | Top level | `palette` [default\|secondary\|inverse] = `default` | Yes | anchor | `jmc-section jmc-service-grid` |
 | `jmc/text-with-image` | `jmc-section` | Top level | `palette` [default\|secondary\|inverse] = `default`; `order` [left\|right] = `right`; `imageId` number = `0`; `imageUrl` string = `""` | Yes | anchor | `jmc-section jmc-text-with-image` |
 | `jmc/trust-credentials` | `jmc-section` | Footer part only (inserter: false) | `palette` [default\|secondary\|inverse] = `default` | Yes | anchor, inserter: false | `jmc-section jmc-trust-credentials` |
@@ -144,10 +146,10 @@ Kept up to date with each block's `block.json`. All blocks are `apiVersion` 3, v
 | `jmc/contact-details` | `jmc-content` | parent: column | `showPhone`, `showWhatsApp`, `showEmail`, `showHours`, `showServiceArea` boolean = `true` | Yes | — | `jmc-contact-details` |
 | `jmc/credential` | `jmc-content` | parent: credential-list | `imageId` number = `0`; `link` object = `{url: "", opensInNewTab: false}` | Yes | anchor, reusable: false | `jmc-credential` |
 | `jmc/credential-list` | `jmc-content` | parent: trust-credentials (inserter: false) | none | No | anchor, reusable: false | `jmc-credential-list` |
-| `jmc/heading` | `jmc-content` | ancestor: text-with-image, hero, cta-banner, service-grid | `text` string = `""`; `level` [1–6] = `2`; `lockLevel` boolean = `false` | Yes | anchor | `jmc-heading` |
-| `jmc/list` | `jmc-content` | ancestor: text-with-image, cta-banner | `listStyle` [icon\|bullet\|number] = `icon`; `icon` [check\|circle-check\|shield-check\|plus\|zap\|arrow-right] = `check` | Yes | anchor, reusable: false | `jmc-list jmc-list--<listStyle>` |
+| `jmc/heading` | `jmc-content` | ancestor: text-with-image, hero, cta-banner, service-grid, prose | `text` string = `""`; `level` [1–6] = `2`; `lockLevel` boolean = `false` | Yes | anchor | `jmc-heading` |
+| `jmc/list` | `jmc-content` | ancestor: text-with-image, cta-banner, prose | `listStyle` [icon\|bullet\|number] = `icon`; `icon` [check\|circle-check\|shield-check\|plus\|zap\|arrow-right] = `check` | Yes | anchor, reusable: false | `jmc-list jmc-list--<listStyle>` |
 | `jmc/list-item` | `jmc-content` | parent: list | `text` string = `""` | Yes | anchor, reusable: false, splitting | `jmc-list__item` |
-| `jmc/paragraph` | `jmc-content` | ancestor: text-with-image, hero, cta-banner, service-grid | `text` string = `""`; `variant` [default\|label] = `default` | Yes | anchor | `jmc-paragraph` |
+| `jmc/paragraph` | `jmc-content` | ancestor: text-with-image, hero, cta-banner, service-grid, prose | `text` string = `""`; `variant` [default\|label] = `default` | Yes | anchor | `jmc-paragraph` |
 | `jmc/service-list` | `jmc-content` | ancestor: service-grid (inserter: false) | `headingLevel` [2–6] = `3`; `source` [children\|chosen] = `children`; `parentId` number = `0`; `moreText` string = `""`; `pageIds` array = `[]` | No | anchor, inserter: false, reusable: false | `jmc-service-list` |
 
 #### Site chrome (`src/blocks/site/`)
@@ -507,7 +509,7 @@ The button renders nothing when its label is empty or its destination is missing
 
 ## Lists
 
-`jmc/list` is a styled list of short points, such as benefits or included services. It holds `jmc/list-item` blocks and can be inserted inside `jmc/text-with-image` (after the paragraph, for example) and inside either column of `jmc/cta-banner`. It is not part of any default template.
+`jmc/list` is a styled list of short points, such as benefits or included services. It holds `jmc/list-item` blocks and can be inserted inside `jmc/text-with-image` (after the paragraph, for example), inside either column of `jmc/cta-banner`, and anywhere in a [prose section](#prose). It is not part of any default template.
 
 ### Attributes
 
@@ -542,6 +544,46 @@ An item with no visible text renders nothing; the check runs on the text before 
 The icon or marker sits in a gutter (`--jmc-list-gutter`: the icon size plus `--jmc-padding-2xs`) and is aligned to the first line of text, so long items wrap beneath their text rather than under the icon. The list is indented from the surrounding content by `--jmc-list-indent` (`--jmc-padding-xs`), limited to the paragraph measure (`50ch`), and spaced like a paragraph from the next block. Icons and markers use `--jmc-text-highlight` and the text inherits the section's text colour, so lists follow the `default`, `secondary` and `inverse` palettes.
 
 In the editor the list spans the column (less the indent) so its **+** appender sits in the bottom corner; items keep the frontend measure, so text wraps the same way. Enter at the end of an item starts a new item (`supports.splitting`), and Backspace at the start of an item joins it to the previous one.
+
+## Prose
+
+`jmc/prose` is a full-width section for long-form text: legal pages, policies, statements and other pages that are mostly words. It is composed from the theme's own content blocks, so the post and page editor needs no core blocks.
+
+### Content
+
+The section holds `jmc/heading`, `jmc/paragraph` and `jmc/list` (with its `jmc/list-item`s) in any order and number; they can be added, moved and removed (`templateLock: false`). A new section starts with an H2 heading and a paragraph. The page title is the page's H1, so start at H2 and step down one level at a time (H3, then H4) for sub-sections; the heading's **Heading level** control still offers H2–H6, as it does in other sections. Tables, images and embeds are not supported.
+
+Paragraphs and headings are plain text. Links, bold and italic are available in list items only (see [Lists](#lists)).
+
+### Attributes
+
+| Attribute | Values | Default | Output |
+| --- | --- | --- | --- |
+| `palette` | `default`, `secondary`, `inverse` | `default` | `jmc-palette--secondary` or `jmc-palette--inverse` on the section; nothing for `default` |
+
+Unknown or malformed palettes fall back to `default` in `render.php` and add no class in the editor. The values match the `enum` in `block.json`, the editor's palette options and the shared `jmc-palette--*` classes, so headings, text, list markers, links and the focus ring use each palette's tested colours.
+
+### Markup
+
+```html
+<section class="jmc-section jmc-prose" id="optional-anchor">
+	<div class="jmc-section__container">
+		<div class="jmc-section__column jmc-prose__content">
+			<h2 class="jmc-heading">…</h2>
+			<p class="jmc-paragraph">…</p>
+			<ul class="jmc-list jmc-list--bullet">…</ul>
+		</div>
+	</div>
+</section>
+```
+
+The anchor is printed as a `sanitize_title()` slug and custom classes are sanitised, as in the other sections. A section whose blocks all render nothing (for example, only empty paragraphs) renders nothing.
+
+### Presentation
+
+The text column is left-aligned with the page title, at most `65ch` wide (`--jmc-prose-measure`), wider than the `50ch` measure section copy uses elsewhere but within a comfortable reading length. Inside it the paragraph and list measures are lifted so everything wraps at the same width. Spacing comes from the column rather than each block: `--jmc-prose-flow` (`--jmc-padding-xs`) between blocks, with `--jmc-prose-heading-space` (`--jmc-padding-m`) more above every heading after the first, so a heading sits closer to the text it introduces. The paragraph, heading and list spacing used in other sections is unchanged. Links keep the theme's underline, and long words and addresses wrap instead of overflowing narrow screens.
+
+Editor and frontend share `style.scss`. The list's editor styles hold items to `50ch`; the prose `editor.scss` lifts that inside prose so text wraps the same way in both.
 
 ## Business contact settings
 
@@ -926,7 +968,7 @@ To add a menu, add its slug and title to `jmc_navigation_menus()`; the changed s
 
 - **Privacy Policy** is the page set in **Settings → Privacy** (`wp_page_for_privacy_policy`) whenever that setting points at a page, whatever its slug or status, so WordPress's own privacy page is reused rather than duplicated. Otherwise an existing `privacy-policy` page is used, and only when there is neither is a new page created and set as the privacy policy page.
 - **Other pages** are found by slug, in any status, including trashed pages (whose slug WordPress suffixes with `__trashed`). A page is created only when none exists. Existing pages are never changed.
-- **New pages** are drafts titled as in the table, with one paragraph of placeholder text that says it must be replaced and reviewed. The theme supplies no legal text.
+- **New pages** are drafts titled as in the table, starting with one [prose section](#prose) that holds a paragraph of placeholder text saying it must be replaced and reviewed. The theme supplies no legal text. Only pages the theme creates start this way: a page that already exists, including one created before the prose section was added, is never changed.
 - **Menu links** are appended to the published `legal` menu as page links (`core/navigation-link` with `type` `page`, `kind` `post-type` and the page `id`), in the table's order, after any links already there. A page the menu already links to, at any depth, is not linked again; trashed pages are not linked; existing links are left as they are. When the menu is missing or unpublished, the pages are still created but no links are added.
 
 The footer links a page only once it is published (see [Legal row](#legal-row)), so the new drafts stay off the site until someone publishes them. Links follow the page by ID: the URL is the page's current permalink, so slug changes are picked up; the link label is the page title when the link is added, and is changed in the menu like any other link label.
@@ -947,7 +989,7 @@ Re-ticking a page reuses the existing page and links it again. Saving the same c
 ### Writing and publishing the legal pages
 
 1. Open each page in **Pages** (they are drafts named as above) or, for the privacy policy, from **Settings → Privacy**, which also offers WordPress's policy guide.
-2. Replace the placeholder paragraph with the final text.
+2. Write the text in the page's prose section: replace the placeholder paragraph, then add headings, paragraphs and lists with the block inserter (the **+** inside the section, or between blocks). Start sections with H2 headings and use H3 for sub-sections. Paragraphs and headings are plain text; put links (for example to the ICO) in list items. A page created before the prose section existed starts with a core paragraph instead: insert a **Prose** section, write the text there and delete the old paragraph.
 3. Have the text written or reviewed by someone qualified, and approved by the client, before publishing. The pages are legal documents: do not publish placeholder or unreviewed text.
 4. Publish the page. Its link then appears in the footer's legal row, in menu order.
 

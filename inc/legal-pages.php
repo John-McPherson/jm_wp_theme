@@ -246,6 +246,27 @@ function jmc_create_legal_page( string $slug, string $title ): ?object {
 		$title
 	);
 
+	// One `jmc/prose` section holding the placeholder paragraph, so editors
+	// can add the headings, paragraphs and lists the legal text needs. Both
+	// blocks are dynamic: the prose section saves only its inner block, and
+	// the paragraph saves only its `text` attribute, which core escapes when
+	// serialising.
+	$prose = [
+		'blockName'    => 'jmc/prose',
+		'attrs'        => [],
+		'innerBlocks'  => [
+			[
+				'blockName'    => 'jmc/paragraph',
+				'attrs'        => [ 'text' => $placeholder ],
+				'innerBlocks'  => [],
+				'innerHTML'    => '',
+				'innerContent' => [],
+			],
+		],
+		'innerHTML'    => '',
+		'innerContent' => [ null ],
+	];
+
 	$page_id = wp_insert_post(
 		wp_slash(
 			[
@@ -253,7 +274,7 @@ function jmc_create_legal_page( string $slug, string $title ): ?object {
 				'post_name'    => $slug,
 				'post_title'   => $title,
 				'post_status'  => 'draft',
-				'post_content' => "<!-- wp:paragraph -->\n<p>" . esc_html( $placeholder ) . "</p>\n<!-- /wp:paragraph -->",
+				'post_content' => serialize_blocks( [ $prose ] ),
 			]
 		)
 	);

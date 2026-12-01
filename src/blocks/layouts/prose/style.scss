@@ -1,0 +1,46 @@
+@use "../../../scss/abstracts/index" as *;
+
+@layer blocks {
+
+	.jmc-prose {
+		// Line length for long-form reading: wider than the 50ch measure of
+		// section copy, still well under 80 characters.
+		--jmc-prose-measure: 65ch;
+
+		// Space between paragraphs, lists and headings.
+		--jmc-prose-flow: var(--jmc-padding-xs);
+
+		// Extra space above a heading, so it groups with the text after it.
+		--jmc-prose-heading-space: var(--jmc-padding-m);
+
+		.jmc-section__container {
+			align-items: start;
+		}
+
+		.jmc-prose__content {
+			gap: var(--jmc-prose-flow);
+			justify-content: flex-start;
+			max-width: var(--jmc-prose-measure);
+
+			// Long words and URLs wrap rather than overflow a narrow screen.
+			overflow-wrap: break-word;
+
+			// The column sets the measure and the spacing, in place of the
+			// paragraph and list measure and the spacing each block adds in
+			// other sections.
+			> :is(.jmc-heading, .jmc-paragraph, .jmc-list) {
+				max-width: none;
+				padding-block: 0;
+			}
+
+			> .jmc-heading:not(:first-child) {
+				padding-block-start: var(--jmc-prose-heading-space);
+			}
+
+			// Links keep the base underline; long addresses may break anywhere.
+			a {
+				overflow-wrap: anywhere;
+			}
+		}
+	}
+}

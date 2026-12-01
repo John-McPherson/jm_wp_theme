@@ -1,0 +1,9 @@
+// Editor-only rules sit outside the cascade layers on purpose: WordPress's
+// editor styles, and the list's own editor rules, are unlayered and would
+// otherwise override them.
+
+// The list's editor styles hold each item to the 50ch section measure. In
+// prose the items take the prose measure, as they do on the frontend.
+.jmc-prose .jmc-list > .jmc-list__item {
+	max-width: none;
+}
