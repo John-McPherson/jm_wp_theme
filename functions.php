@@ -22,6 +22,8 @@ require_once get_theme_file_path( '/inc/services.php' );
 require_once get_theme_file_path( '/inc/breadcrumbs.php' );
 require_once get_theme_file_path( '/inc/contact.php' );
 require_once get_theme_file_path( '/inc/favicons.php' );
+require_once get_theme_file_path( '/inc/fonts.php' );
+require_once get_theme_file_path( '/inc/emoji.php' );
 
 // helpers.
 require_once get_theme_file_path( '/inc/helpers/components.php' );

@@ -70,6 +70,7 @@ function jmc_get_the_attributes( array $attributes ): string {
 						'nofollow',
 						'noopener',
 						'noreferrer',
+						'preload',
 						'prev',
 						'search',
 						'tag',

@@ -24,6 +24,7 @@
     "test:unit": "wp-scripts test-unit-js",
     "test:unit:coverage": "wp-scripts test-unit-js --coverage",
     "test:contrast": "node scripts/palettes/contrast.js",
+    "fonts:subset": "bash scripts/fonts/subset.sh",
     "schema:update": "curl -fsSL https://schemas.wp.org/trunk/block.json -o tests/unit/schemas/block.json",
     "env:start": "mkdir -p artifacts/e2e/php && wp-env start",
     "env:stop": "wp-env stop",
