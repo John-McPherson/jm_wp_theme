@@ -383,4 +383,34 @@ final class EnquiryHelperTest extends TestCase {
 		self::assertSame( [ 'links' ], array_keys( $reasons ) );
 		self::assertStringContainsString( (string) JMC_ENQUIRY_MAX_LINKS, $reasons['links'] );
 	}
+
+	/**
+	 * An enquiry only counts as sent when it can have reached the business.
+	 *
+	 * @dataProvider delivery_status_provider
+	 *
+	 * @param bool   $sent        Whether the mail provider accepted the message.
+	 * @param string $environment Environment type.
+	 * @param string $destination Mail destination.
+	 * @param string $expected    Expected status.
+	 */
+	public function test_delivery_status( bool $sent, string $environment, string $destination, string $expected ): void {
+		self::assertSame( $expected, jmc_enquiry_delivery_status( $sent, $environment, $destination ) );
+	}
+
+	/**
+	 * Delivery outcomes by environment and destination.
+	 *
+	 * @return array<string, array{bool, string, string, string}>
+	 */
+	public function delivery_status_provider(): array {
+		return [
+			'production live'         => [ true, 'production', 'live', 'sent' ],
+			'production test mode'    => [ true, 'production', 'test', 'failed' ],
+			'production not accepted' => [ false, 'production', 'live', 'failed' ],
+			'staging test inbox'      => [ true, 'staging', 'test', 'sent' ],
+			'staging blocked'         => [ false, 'staging', 'blocked', 'failed' ],
+			'development test inbox'  => [ true, 'development', 'test', 'sent' ],
+		];
+	}
 }

@@ -35,6 +35,7 @@ flowchart TD
 - `inc/icons.php` registers the theme's `jmc` icon collection with the core icon registry: the Lucide icons and Simple Icons brand logos generated at build time (see [Icons](blocks.md#icons)).
 - `inc/services.php` enables page excerpts, registers the Services page setting and the `jmc_service_icon` page meta, and loads the service icon editor panel (see [Services grid](blocks.md#services-grid)).
 - `inc/enquiries.php` registers the private `jmc_enquiry` post type and handles enquiry delivery, the admin list (including the **Spam** view) and send/resend action, failure notices, retention, and personal data export and erasure. `inc/enquiry-submission.php` registers the enquiry REST routes and the no-JavaScript `admin-post.php` handler (see [Enquiry form](blocks.md#enquiry-form)). Both are loaded after the helpers they use.
+- `inc/mail.php` sends all `wp_mail()` through authenticated SMTP using the `JMC_SMTP_*` and `JMC_MAIL_*` constants from `wp-config.php`. It sends non-production email to the test inbox (or blocks it), runs production test mode, and records each attempt in the delivery log. `inc/mail-settings.php` adds the test inbox, mailer status, test email, test mode and delivery log to **Settings → Business**. The WordPress-independent logic lives in `inc/helpers/mail.php` (see [Email delivery](releasing.md#email-delivery)).
 - `inc/helpers/` contains reusable framework-level PHP helpers.
 
 Feature logic should not accumulate in the bootstrap.

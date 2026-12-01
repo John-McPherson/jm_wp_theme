@@ -21,6 +21,7 @@ require_once dirname( __DIR__, 2 ) . '/inc/helpers/contact.php';
 require_once dirname( __DIR__, 2 ) . '/inc/helpers/button.php';
 require_once dirname( __DIR__, 2 ) . '/inc/helpers/enquiry.php';
 require_once dirname( __DIR__, 2 ) . '/inc/helpers/svg.php';
+require_once dirname( __DIR__, 2 ) . '/inc/helpers/mail.php';
 
 /**
  * Render a theme component.
