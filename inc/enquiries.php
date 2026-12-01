@@ -104,8 +104,9 @@ function jmc_insert_enquiry( array $values ): int {
  *
  * Sends to the site-wide business email address, falling back to the site
  * admin email. `sent` means the mail provider accepted the message; whether
- * it reached the inbox depends on the provider (configure an SMTP plugin for
- * reliable delivery).
+ * it reached the inbox depends on the provider's SMTP set-up (see
+ * `inc/mail.php`). The delivery log names the message by enquiry ID, never
+ * by the enquirer's name in the subject.
  *
  * @param int $post_id Enquiry ID.
  *
@@ -128,6 +129,12 @@ function jmc_send_enquiry( int $post_id ): bool {
 		values: jmc_get_enquiry_values( $post_id ),
 		site_name: wp_specialchars_decode( (string) get_bloginfo( 'name' ), ENT_QUOTES ),
 		view_url: admin_url( 'post.php?post=' . $post_id . '&action=edit' )
+	);
+
+	$email['headers'][] = JMC_MAIL_LOG_SUBJECT_HEADER . ': ' . sprintf(
+		/* translators: %d: enquiry ID. */
+		__( 'New enquiry #%d', 'jmc-theme' ),
+		$post_id
 	);
 
 	$error   = '';
