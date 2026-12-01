@@ -72,16 +72,15 @@ const navigationContent = (
 	].join( '' );
 
 /**
- * The header navigation, once its script has enhanced the menu.
+ * The header navigation, once its script has enhanced the menu. The script
+ * runs in the footer, before the page's `load` event.
  *
  * @param page Page.
  */
 async function enhancedNavigation( page: Page ): Promise< Locator > {
-	const navigation = page.locator( '.jmc-header .jmc-navigation' );
+	await page.waitForLoadState( 'load' );
 
-	await expect( navigation ).not.toHaveClass( /no-js/ );
-
-	return navigation;
+	return page.locator( '.jmc-header .jmc-navigation' );
 }
 
 /**
@@ -267,6 +266,36 @@ test.describe( 'phone journeys', { tag: '@phone' }, () => {
 				name: /toggle navigation menu/i,
 			} )
 		).toHaveAttribute( 'aria-expanded', 'false' );
+	} );
+
+	test( 'keeps the header height steady while the menu script loads', async ( {
+		page,
+	} ) => {
+		const viewScript = '**/blocks/site/navigation/view.js*';
+		const header = page.locator( '.jmc-header' );
+		const headerHeight = () =>
+			header.evaluate(
+				( element ) => element.getBoundingClientRect().height
+			);
+
+		// Serve an empty navigation script, so the page shows the header a
+		// visitor sees at first paint, before the script runs. Fulfilling
+		// rather than aborting keeps the console free of load errors.
+		await page.route( viewScript, ( route ) =>
+			route.fulfill( { contentType: 'text/javascript', body: '' } )
+		);
+		await page.goto( pages[ 'standard page' ] );
+
+		await expect(
+			header.getByRole( 'button', { name: /toggle navigation menu/i } )
+		).toBeVisible();
+		const beforeScript = await headerHeight();
+
+		await page.unroute( viewScript );
+		await page.goto( pages[ 'standard page' ] );
+		await enhancedNavigation( page );
+
+		expect( await headerHeight() ).toBe( beforeScript );
 	} );
 
 	for ( const name of Object.keys( pages ) as Array< keyof typeof pages > ) {

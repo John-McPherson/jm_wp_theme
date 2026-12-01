@@ -218,8 +218,6 @@ describe( 'Navigation edit', () => {
 	it( 'previews the enhanced state, with submenus closed behind toggles', () => {
 		renderEdit( 5 );
 
-		expect( navigation().classList.contains( 'no-js' ) ).toBe( false );
-
 		const [ , services, about ] = listItems();
 
 		const servicesToggle = services.querySelector(

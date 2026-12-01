@@ -244,6 +244,12 @@ function jmc_business_settings_page(): void {
 			submit_button();
 			?>
 		</form>
+		<?php
+		/**
+		 * Fires after the Business settings form, for panels with their own forms.
+		 */
+		do_action( 'jmc_business_settings_after_form' );
+		?>
 	</div>
 	<?php
 }
