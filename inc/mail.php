@@ -89,10 +89,13 @@ function jmc_smtp(): ?array {
  * @return array{to: string, source: string} See `jmc_mail_test_inbox()`.
  */
 function jmc_mail_test_to(): array {
+	// The live inbox: the business email, or the admin email that enquiries fall back to.
+	$live = jmc_sanitize_business_email( get_option( JMC_BUSINESS_EMAIL_OPTION, '' ) );
+
 	return jmc_mail_test_inbox(
 		constant: defined( 'JMC_MAIL_TEST_TO' ) ? constant( 'JMC_MAIL_TEST_TO' ) : null,
 		setting: get_option( JMC_MAIL_TEST_TO_OPTION, '' ),
-		business_email: get_option( JMC_BUSINESS_EMAIL_OPTION, '' )
+		business_email: '' === $live ? get_option( 'admin_email', '' ) : $live
 	);
 }
 
@@ -221,8 +224,10 @@ add_filter(
 
 /*
  * Routing: send to the test inbox outside production (and in production test
- * mode), or stop the message when there's nowhere safe to send it. Runs last,
- * so no other filter can add recipients afterwards.
+ * mode), or stop the message when there's nowhere safe to send it. The
+ * `wp_mail` filter runs last among `wp_mail` filters; recipients are reset
+ * again on `phpmailer_init`, which runs after every filter, so no plugin can
+ * add a real recipient afterwards.
  */
 
 add_filter(
@@ -238,7 +243,7 @@ add_filter(
 add_filter(
 	'pre_wp_mail',
 	function ( mixed $result, array $atts ): mixed {
-		if ( null !== $result || 'blocked' !== jmc_mail_routing()['destination'] ) {
+		if ( 'blocked' !== jmc_mail_routing()['destination'] ) {
 			return $result;
 		}
 
@@ -254,8 +259,28 @@ add_filter(
 
 		return false;
 	},
-	PHP_INT_MAX,
+	// Runs first, so a mail plugin that sends from `pre_wp_mail` sees the block before it can send.
+	PHP_INT_MIN,
 	2
+);
+
+add_action(
+	'phpmailer_init',
+	function ( PHPMailer\PHPMailer\PHPMailer $phpmailer ): void {
+		$routing = jmc_mail_routing();
+
+		if ( 'live' === $routing['destination'] ) {
+			return;
+		}
+
+		// Drops any To, Cc or Bcc another plugin added after the `wp_mail` filter; Reply-To is kept.
+		$phpmailer->clearAllRecipients();
+
+		if ( 'test' === $routing['destination'] ) {
+			$phpmailer->addAddress( $routing['test_to'] );
+		}
+	},
+	PHP_INT_MAX
 );
 
 /*

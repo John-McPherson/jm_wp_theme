@@ -220,14 +220,15 @@ final class MailHelperTest extends TestCase {
 	 */
 	public static function mode_provider(): array {
 		return [
-			'never started'       => [ false, 0 ],
-			'running'             => [ self::NOW + 600, self::NOW + 600 ],
-			'just started'        => [ self::NOW + 3600, self::NOW + 3600 ],
-			'stored as a string'  => [ (string) ( self::NOW + 60 ), self::NOW + 60 ],
-			'ended now'           => [ self::NOW, 0 ],
-			'ended earlier'       => [ self::NOW - 1, 0 ],
-			'longer than allowed' => [ self::NOW + 3601, 0 ],
-			'not a time'          => [ 'soon', 0 ],
+			'never started'        => [ false, 0 ],
+			'running'              => [ self::NOW + 600, self::NOW + 600 ],
+			'just started'         => [ self::NOW + 3600, self::NOW + 3600 ],
+			'stored as a string'   => [ (string) ( self::NOW + 60 ), self::NOW + 60 ],
+			'ended now'            => [ self::NOW, 0 ],
+			'ended earlier'        => [ self::NOW - 1, 0 ],
+			'clock slightly ahead' => [ self::NOW + 3700, self::NOW + 3700 ],
+			'longer than allowed'  => [ self::NOW + 3901, 0 ],
+			'not a time'           => [ 'soon', 0 ],
 		];
 	}
 
@@ -566,7 +567,25 @@ final class MailHelperTest extends TestCase {
 		self::assertSame( '[Test] New enquiry', $test['subject'] );
 		self::assertSame( [ 'Reply-To: alex@example.com' ], $test['headers'] );
 		self::assertSame( $atts, jmc_mail_prepare( $atts, 'live', 'qa@example.com' ) );
-		self::assertSame( $atts, jmc_mail_prepare( $atts, 'blocked', '' ) );
+	}
+
+	/**
+	 * Blocked mail has no recipients left, in case a mail plugin ignores the block.
+	 */
+	public function test_prepare_strips_blocked_recipients(): void {
+		$blocked = jmc_mail_prepare(
+			[
+				'to'      => 'business@example.com',
+				'subject' => 'New enquiry',
+				'headers' => "Cc: copy@example.com\nBCC: hidden@example.com\nReply-To: alex@example.com",
+			],
+			'blocked',
+			''
+		);
+
+		self::assertSame( '', $blocked['to'] );
+		self::assertSame( 'New enquiry', $blocked['subject'] );
+		self::assertSame( [ 'Reply-To: alex@example.com' ], $blocked['headers'] );
 	}
 
 	/**

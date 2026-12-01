@@ -68,12 +68,17 @@ function jmc_mail_destination_label( array $routing ): string {
 
 	return 'none' === jmc_mail_test_to()['source']
 		? __( 'Nowhere: email is blocked because this isn’t the production site and no test inbox is set.', 'jmc-theme' )
-		: __( 'Nowhere: email is blocked because the test inbox is not a valid address or is the business email address.', 'jmc-theme' );
+		: __( 'Nowhere: email is blocked because the test inbox is not a valid address or is the live business inbox.', 'jmc-theme' );
 }
 
 add_action(
 	'init',
 	function (): void {
+		// Set in wp-config.php: the field is hidden, and registering it would wipe the saved inbox on every save.
+		if ( defined( 'JMC_MAIL_TEST_TO' ) ) {
+			return;
+		}
+
 		register_setting(
 			JMC_BUSINESS_SETTINGS_PAGE,
 			JMC_MAIL_TEST_TO_OPTION,
@@ -116,7 +121,7 @@ add_action(
 				printf(
 					'<p class="description" id="%s-description">%s</p>',
 					esc_attr( JMC_MAIL_TEST_TO_OPTION ),
-					esc_html__( 'Receives all email from development and staging sites, and from the live site while email test mode is on. It can’t be the business email address.', 'jmc-theme' )
+					esc_html__( 'Receives all email from development and staging sites, and from the live site while email test mode is on. It can’t be the business email address (or the admin email address when no business email is set).', 'jmc-theme' )
 				);
 			},
 			JMC_BUSINESS_SETTINGS_PAGE,
@@ -212,7 +217,7 @@ function jmc_mail_settings_panel(): void {
 	if ( 'production' === $routing['environment'] ) {
 		echo '<h3>' . esc_html__( 'Email test mode', 'jmc-theme' ) . '</h3>';
 
-		if ( $routing['test_mode_until'] > 0 ) {
+		if ( 'test' === $routing['destination'] && $routing['test_mode_until'] > 0 ) {
 			printf(
 				'<p>%s</p>',
 				esc_html(

@@ -184,9 +184,11 @@ If the host, username, password or a valid From address is missing, mail goes th
 | Any other, test inbox set | The test inbox. The subject starts with `[Test]`, Cc and Bcc copies are dropped, and Reply-To is kept. |
 | Any other, no test inbox | Nowhere: the email is blocked and logged, and an enquiry is flagged **Failed** so it can be resent |
 
-The environment is `wp_get_environment_type()`. WordPress treats a site without `WP_ENVIRONMENT_TYPE` as **production**, so confirm that WP Engine development and staging report `development` and `staging`. If they don't, define `WP_ENVIRONMENT_TYPE` in their `wp-config.php`.
+The environment is `wp_get_environment_type()`. WordPress treats a site without `WP_ENVIRONMENT_TYPE` as **production**, so every non-production site **must** report its type, or its email goes to the real recipients. Confirm that WP Engine development and staging report `development` and `staging`, and define `WP_ENVIRONMENT_TYPE` in `wp-config.php` wherever they don't. This includes any new copy of the site: a database and files cloned to a new server are production until the constant is set.
 
-The test inbox is `JMC_MAIL_TEST_TO` if it's defined. Otherwise it's **Settings → Business → Email → Test inbox**, a field that's only shown when the constant isn't defined. A test inbox that matches the business email address is ignored, so a non-production site can't be pointed at the client's live inbox.
+The test inbox is `JMC_MAIL_TEST_TO` if it's defined. Otherwise it's **Settings → Business → Email → Test inbox**, a field that's only shown when the constant isn't defined. A test inbox that matches the live inbox (the business email address, or the admin email address when no business email is set) is ignored, so a non-production site can't be pointed at the client's live inbox.
+
+The **Recent email** log on **Settings → Business** is for diagnosing delivery, not an audit trail. Two messages sent at the same moment can overwrite each other's entry, and blocked messages are logged without their recipients. Use **Enquiries** for the record of every enquiry and its delivery status.
 
 ### DNS records
 
@@ -218,7 +220,7 @@ To check the live enquiry form without emailing the client:
 3. Submit the enquiry form on the live site, and check the message arrives in the test inbox and appears in **Recent email**.
 4. Choose **Stop test mode now**. Test mode also switches off by itself after an hour.
 
-Enquiries received while test mode is on are still saved under **Enquiries**. Resend any real ones to the business.
+Enquiries received while test mode is on are still saved under **Enquiries** and flagged **Failed**, because the business didn't get them. Once test mode is off, resend any real ones and delete your own test enquiry.
 
 ### Switching providers or rotating credentials
 

@@ -39,6 +39,13 @@ const JMC_MAIL_OUTCOMES = [ 'sent', 'failed', 'blocked' ];
 const JMC_MAIL_TEST_MODE_SECONDS = 3600;
 
 /**
+ * Seconds of clock difference allowed between web servers when reading the
+ * test mode end time, so a server running slightly behind doesn't switch
+ * test mode off early.
+ */
+const JMC_MAIL_CLOCK_SKEW_SECONDS = 300;
+
+/**
  * Header naming a message in the delivery log in place of its subject, for
  * messages whose subject holds personal data. Sent with the message; it only
  * ever holds a label such as `New enquiry #12`.
@@ -150,7 +157,7 @@ function jmc_mail_test_mode_until( mixed $stored, int $now ): int {
 	$until = is_numeric( $stored ) ? (int) $stored : 0;
 
 	// An end time further away than one test-mode period can't have been set by the theme.
-	return $until > $now && $until <= $now + JMC_MAIL_TEST_MODE_SECONDS ? $until : 0;
+	return $until > $now && $until <= $now + JMC_MAIL_TEST_MODE_SECONDS + JMC_MAIL_CLOCK_SKEW_SECONDS ? $until : 0;
 }
 
 /**
@@ -158,12 +165,12 @@ function jmc_mail_test_mode_until( mixed $stored, int $now ): int {
  *
  * The `JMC_MAIL_TEST_TO` constant wins over the Business settings value, so
  * an environment can lock it in `wp-config.php`. An inbox that matches the
- * business email address is rejected, so a non-production site can't be
- * pointed back at the client's live inbox.
+ * live inbox is rejected, so a non-production site can't be pointed back at
+ * the client's live inbox.
  *
  * @param mixed $constant       `JMC_MAIL_TEST_TO`, or null when it isn't defined.
  * @param mixed $setting        Test inbox saved on the Business settings page.
- * @param mixed $business_email Business email address.
+ * @param mixed $business_email Live inbox: the business email address, or the admin email when it isn't set.
  *
  * @return array{to: string, source: string} The inbox (empty when there's no
  *     usable one) and where it came from: `constant`, `setting` or `none`.
@@ -249,8 +256,10 @@ function jmc_mail_redirect( array $atts, string $test_to ): array {
  * Prepare a message for where mail is going.
  *
  * Mail for the test inbox is redirected there and its subject is marked
- * `[Test]`, so it is never mistaken for a real enquiry. Live and blocked
- * mail is left as it is (blocked mail is stopped before it is sent).
+ * `[Test]`, so it is never mistaken for a real enquiry. Blocked mail is
+ * stopped before it is sent, and also loses its recipients, so a mail plugin
+ * that sends without checking for the block still can't reach anyone. Live
+ * mail is left as it is.
  *
  * @param array<string,mixed> $atts        `wp_mail()` arguments.
  * @param string              $destination `live`, `test` or `blocked`, from `jmc_mail_destination()`.
@@ -259,6 +268,10 @@ function jmc_mail_redirect( array $atts, string $test_to ): array {
  * @return array<string,mixed> The arguments to send.
  */
 function jmc_mail_prepare( array $atts, string $destination, string $test_to ): array {
+	if ( 'blocked' === $destination ) {
+		return jmc_mail_redirect( $atts, '' );
+	}
+
 	if ( 'test' !== $destination ) {
 		return $atts;
 	}
