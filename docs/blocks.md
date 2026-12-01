@@ -159,7 +159,7 @@ Kept up to date with each block's `block.json`. All blocks are `apiVersion` 3, v
 | `jmc/footer-legal` | `jmc-site` | parent: footer (inserter: false) | `copyrightHolder` string = `""` | Yes | inserter: false, multiple: false | `jmc-footer-legal` |
 | `jmc/footer-navigation` | `jmc-site` | parent: footer | `navigationId` number = `0` | Yes | — | `jmc-footer-navigation` |
 | `jmc/header-cta` | `jmc-site` | parent: navigation (inserter: false) | Same as `jmc/button` | Yes | inserter: false, multiple: false | `jmc-header-cta` |
-| `jmc/navigation` | `jmc-site` | Header part only (inserter: false) | `navigationId` number = `0` | Yes | customClassName: false, inserter: false | `jmc-navigation` (editor: `jmc-navigation-editor`) |
+| `jmc/navigation` | `jmc-site` | Header part only (inserter: false) | `navigationId` number = `0` | Yes | customClassName: false, inserter: false | `jmc-navigation` |
 | `jmc/site-logo` | `jmc-site` | Header part only (inserter: false) | none; colour via block styles default, brand, mono-dark, mono-light | Yes | inserter: false | `jmc-site-logo` |
 
 ### Deliberate exceptions
@@ -168,7 +168,6 @@ These differ from the [root class convention](#conventions) on purpose:
 
 - `jmc/column` (`jmc-section__column`) and `jmc/list-item` (`jmc-list__item`) are elements of their parent block.
 - `jmc/footer` (`jmc-footer__inner`, with `jmc-footer__container` inside) is an element of the `<footer class="jmc-footer">` template part that holds it, so the page has one `jmc-footer` root.
-- `jmc/navigation`'s editor root is `jmc-navigation-editor`. It wraps the server-rendered `<nav class="jmc-navigation">` preview and the header call to action, so giving it `jmc-navigation` would nest one navigation root inside another.
 
 ## Patterns
 
@@ -324,6 +323,16 @@ The current page's link gets `aria-current="page"` at either level; custom links
 - Closed submenus are `hidden`, so focus never moves into them.
 - **Hover and focus:** primary links, submenu links (in the dropdown and the mobile menu) and submenu toggles share the footer's link hover and keyboard-focus treatment (the `link-hover` mixin): `--jmc-text-highlight` and an underline, with no transition under reduced motion. The toggle's chevron is drawn in `currentcolor`, so it changes with the label. The current page stays bold and ignores the pointer, so it never looks hovered. The highlight meets 4.5:1 on every palette background the header and dropdown use (lowest 4.73:1).
 
+### Editor preview
+
+The editor renders the same markup as `render.php`, in the state `view.ts` leaves it in, so the header template part looks the same in the Site Editor as on the site at every breakpoint. The block's own element is the `<nav class="jmc-navigation">` (without `no-js`), inside `.jmc-header-inner` as on the frontend, and there is no editor-only stylesheet: `style.scss` lays out both.
+
+- `edit.tsx` reads the chosen `wp_navigation` record (saved content, in the edit context), parses it with `parse()` from `@wordpress/block-serialization-default-parser` (the same block shape as PHP's `parse_blocks()`), and normalises it with `navigationTree()` (`src/utils/navigationTree.ts`), which mirrors `jmc_get_navigation_tree()`. Keep the two in step; their unit tests share the same cases. Choosing another menu updates the preview straight away, without a server request.
+- The header call to action is the inner-blocks container, rendered as the last `<li class="jmc-navigation__item jmc-navigation__item--cta">` of the list, so it stays selectable and editable. On the frontend that item is left out when the button renders nothing; the editor always shows it.
+- Submenus are closed (`hidden`), behind their toggles, on desktop; below the tablet breakpoint the menu toggle shows and the list is clipped closed, as on the site. The preview has no open state, so at mobile widths select the call to action from the List View.
+- Menu items and the menu toggle are `inert`, so clicking a link selects the block instead of leaving the editor. The current-page states (`aria-current`, `--current-ancestor`) need a front-end request, so the editor never shows them.
+- While the menu loads, the list shows a spinner; when no menu is chosen or it has no usable links, the editor shows only the call to action, where the frontend renders nothing.
+
 ## Header call-to-action
 
 `jmc/header-cta` is placed in `parts/header.html` as the only inner block of `jmc/navigation`, which renders it as the last `<li>` of the menu list. It therefore appears at the end of the desktop menu and inside the mobile dropdown, and it shares the dropdown's open, close, and Escape behaviour.
@@ -356,7 +365,7 @@ The block is not insertable, so a site whose header template part has been custo
 
 **Accessibility.** The link is named by the Site Title in a visually hidden span (or "Home" when the title is empty); the SVG is `aria-hidden="true"` and `focusable="false"` with no `<title>`, so the name is announced once. The link has `rel="home"` and a 2px `--jmc-text-highlight` focus outline.
 
-**Fallback.** When the artwork is missing from the build the block renders nothing, and the header shows the core Site Title instead (`.jmc-logo:has(.jmc-site-logo)` hides the title only while the logo renders).
+**Missing artwork.** The header always shows the logo and has no Site Title text. If the artwork is missing from the build, the block renders nothing rather than an empty link.
 
 **Colours.** Each group fills from a token: `--jmc-logo-primary`, `--jmc-logo-accent` and `--jmc-logo-secondary`. They default in the semantic tokens and are reassigned in each palette, so a logo inside `jmc-palette--secondary` or `jmc-palette--inverse` changes with no extra markup. Every value aliases a `--jmc-color-*` token, which aliases the `theme.json` palette, so palette edits and global style variations reach the logo. Choose a variant in the Site Editor under the block's **Styles**:
 
@@ -588,7 +597,7 @@ The block outputs no schema.org data, and the theme adds none centrally. Yoast i
 
 ## Editor previews
 
-Blocks that preview their server render (`jmc/contact-details`, `jmc/service-list`, `jmc/navigation`, `jmc/footer-navigation`, and `jmc/site-logo`) wrap `ServerSideRender` in `Disabled`. The preview is inert, so clicking a link, phone number or email address selects the block instead of leaving the editor or opening another app. Other blocks edit their text directly and render no live links in the editor.
+Blocks that preview their server render (`jmc/contact-details`, `jmc/service-list`, `jmc/footer-navigation`, and `jmc/site-logo`) wrap `ServerSideRender` in `Disabled`. `jmc/navigation` renders its preview in the editor instead (see [Editor preview](#editor-preview)) and marks its menu items and menu toggle `inert`. The preview is inert, so clicking a link, phone number or email address selects the block instead of leaving the editor or opening another app. Other blocks edit their text directly and render no live links in the editor.
 
 ## Enquiry form
 
@@ -626,21 +635,23 @@ Without JavaScript, the form posts to `admin-post.php` (action `jmc_enquiry`) an
 `jmc_submit_enquiry()` checks the nonce, then `jmc_handle_enquiry()` applies the remaining checks in this order:
 
 1. **Rate limit** — 10 submissions an hour per visitor, counted in a transient keyed by a hash of the IP address.
-2. **Spam** — the hidden honeypot is filled, the signed timing token is missing or altered, the form was submitted within 3 seconds or more than 2 days after it was rendered, or the message has more than 2 links.
+2. **Bot spam** — the hidden honeypot is filled, the signed timing token is missing or altered, or the form was submitted within 3 seconds or more than 2 days after it was rendered. Only bots trigger these (the script waits 3.5 seconds after fetching a token before it submits), so the submission is discarded.
 3. **Validation.**
 4. **Duplicates** — the same email address and message within 24 hours.
+5. **Possible spam** — the message has more than 2 links. A genuine customer might paste several photo links, so a valid submission is stored with the **Held as spam** status and its reason, but not emailed. Review it under **Enquiries → Spam** (see [Storage and delivery](#storage-and-delivery)). `jmc_enquiry_kept_spam_reasons()` lists the reasons kept this way.
 
-Spam and duplicates are reported to the visitor as sent, but nothing is stored or emailed. Every submission fires `jmc_enquiry_outcome` with one of `sent`, `delivery_failed`, `duplicate`, `spam`, `rate_limited`, `invalid`, `store_failed` or `expired`. The hook carries no personal data, for monitoring (#81). Behind a proxy or CDN, filter `jmc_enquiry_client_ip` with the visitor's real address, or every visitor shares one rate limit. The production setup is tracked in #125.
+Spam and duplicates are reported to the visitor as sent. Bot spam and duplicates are neither stored nor emailed. Every submission fires `jmc_enquiry_outcome` with one of `sent`, `delivery_failed`, `duplicate`, `spam` (bot spam, discarded), `spam_stored` (possible spam, held for review), `rate_limited`, `invalid`, `store_failed` or `expired`. The hook carries no personal data, for monitoring (#81). Behind a proxy or CDN, filter `jmc_enquiry_client_ip` with the visitor's real address, or every visitor shares one rate limit. The production setup is tracked in #125.
 
 ### Storage and delivery
 
 Each accepted enquiry is saved as a private `jmc_enquiry` post before it is emailed (`inc/enquiries.php`), so a failed email is never lost:
 
-- **Delivery** — `jmc_send_enquiry()` emails the business, with `Reply-To` set to the enquirer, and records the status (`sent` or `failed`), the number of attempts and the last mail error. `sent` means the mail provider accepted the message. In production, an enquiry sent while email test mode is on goes only to the test inbox, so it is recorded as `failed` and stays flagged until it is resent to the business. The theme sends it over authenticated SMTP and keeps non-production email out of the live inbox; see [Email delivery](releasing.md#email-delivery). The message carries an `X-JMC-Log-Subject: New enquiry #ID` header so the delivery log never stores the enquirer's name. A failure also writes a log line containing only the enquiry ID, and fires `jmc_enquiry_delivery`.
-- **Admin** — **Enquiries** lists name, email, postcode, service, delivery status and date, with a **Failed to send** filter. Each enquiry opens as a read-only view with **Reply by email**, **Resend** and **Move to bin**. Editors and administrators can see enquiries; nobody can create them by hand.
+- **Delivery** — `jmc_send_enquiry()` emails the business, with `Reply-To` set to the enquirer, and records the status (`sent` or `failed`), the number of attempts and the last mail error. Enquiries held as spam (status `spam`) are not sent and are left out of the failed-delivery count and notice. `sent` means the mail provider accepted the message. In production, an enquiry sent while email test mode is on goes only to the test inbox, so it is recorded as `failed` and stays flagged until it is resent to the business. The theme sends it over authenticated SMTP and keeps non-production email out of the live inbox; see [Email delivery](releasing.md#email-delivery). The message carries an `X-JMC-Log-Subject: New enquiry #ID` header so the delivery log never stores the enquirer's name. A failure also writes a log line containing only the enquiry ID, and fires `jmc_enquiry_delivery`.
+- **Admin** — **Enquiries** lists name, email, postcode, service, delivery status and date, with **Failed to send** and **Spam** filters, each shown while it has enquiries. Each enquiry opens as a read-only view with **Reply by email**, **Resend** (**Send** for an enquiry held as spam) and **Move to bin**. An enquiry held as spam also shows why it was flagged. Editors and administrators can see enquiries; nobody can create them by hand.
 - **Recovering a failed delivery** — a notice on the dashboard and the Enquiries screens counts failed enquiries. Fix the business email address (**Settings → Business**) or the site's mail settings, then use **Resend**.
-- **Retention** — a daily cron job (`jmc_purge_enquiries`) deletes enquiries older than 365 days; filter `jmc_enquiry_retention_days` to change this. Switching theme unschedules it.
-- **Privacy** — suggested privacy-policy text is added under **Settings → Privacy**. Enquiries are included in **Tools → Export Personal Data** and **Erase Personal Data**, matched by email address.
+- **Recovering a genuine enquiry held as spam** — open **Enquiries → Spam**, check the enquiry and use **Send**. It goes through the normal delivery: it becomes **Sent**, or **Failed** (and is counted in the failed-delivery notice) if the email can't be sent. The spam reason is kept on the enquiry. Delete enquiries that really are spam with **Move to bin**.
+- **Retention** — a daily cron job (`jmc_purge_enquiries`) deletes enquiries older than 365 days, including those held as spam; filter `jmc_enquiry_retention_days` to change this. Switching theme unschedules it.
+- **Privacy** — suggested privacy-policy text is added under **Settings → Privacy**. Enquiries, including those held as spam, are included in **Tools → Export Personal Data** and **Erase Personal Data**, matched by email address.
 
 ## Services grid
 
@@ -873,11 +884,11 @@ wp post create --post_type=wp_navigation --post_status=publish --post_title="Ser
 
 1. **Site credit** — "Site created by John McPherson", linking to `mailto:mcpherso@pm.me`. The name and email are set in `render.php` (and mirrored in `edit.tsx`), not stored as attributes, because the credit is not site content.
 2. **Copyright notice** — `© {year} {holder}`. The year comes from `wp_date( 'Y' )` on every render, in the site's timezone, so it never needs updating. The holder is the `copyrightHolder` attribute, edited inline on the block; when it is empty the site title (**Settings → General**) is used, and when both are empty the notice shows the year alone. The holder is normalised with `jmc_plain_text()` and escaped.
-3. **Legal links** — the links from the theme-registered `legal` menu (see [Navigation menus](#navigation-menus)), in a `<nav>` labelled with the menu title, or "Legal" when it has none. Links follow the footer navigation contract: submenus are flattened, and the current page's link gets `aria-current="page"`. The `<nav>` is omitted when the menu is missing, unpublished, or has no links; the credit and copyright always render.
+3. **Legal links** — the links from the theme-registered `legal` menu (see [Navigation menus](#navigation-menus)), in a `<nav>` labelled with the menu title, or "Legal" when it has none. Links follow the footer navigation contract: submenus are flattened, and the current page's link gets `aria-current="page"`. Links to pages and posts are only shown while the page is published, at its current permalink, so a draft, private, trashed or deleted legal page is never linked (`jmc_get_published_navigation_blocks()`, `inc/helpers/navigation.php`); custom links are shown as entered. The `<nav>` is omitted when the menu is missing, unpublished, or has no links to show; the credit and copyright always render.
 
 The credit sits directly above the copyright. On narrow screens the links stack beneath them; from the `$mobile` container width the links sit to the right, aligned with the copyright line.
 
-To change the legal links, edit the **Legal** menu in **Appearance → Editor → Navigation**. The block has no menu setting: it always uses the `legal` slug, so the same template part works in every environment.
+To change the legal links, edit the **Legal** menu in **Appearance → Editor → Navigation**. The block has no menu setting: it always uses the `legal` slug, so the same template part works in every environment. The theme creates the legal pages and their links; see [Legal pages](#legal-pages).
 
 ### Customised footer parts
 
@@ -898,6 +909,48 @@ Block themes have no menu locations: menus are `wp_navigation` posts. `inc/navig
 Look a menu up with `jmc_get_navigation_by_slug( slug: 'legal' )` (`inc/helpers/navigation.php`), which returns the published menu or `null`; pass `post_status` to include other statuses. Reference menus by slug rather than post ID in blocks and template parts, because IDs differ between environments.
 
 To add a menu, add its slug and title to `jmc_navigation_menus()`; the changed slug list makes the next request create it.
+
+## Legal pages
+
+`inc/legal-pages.php` creates the site's legal pages and links them from the `legal` menu, so every environment starts with the same legal footer. The pages, in menu order, are defined in `jmc_legal_pages()`:
+
+| Slug | Title |
+| --- | --- |
+| `privacy-policy` | Privacy Policy |
+| `cookie-policy` | Cookie Policy |
+| `terms-and-conditions` | Terms and Conditions |
+| `accessibility-statement` | Accessibility Statement |
+
+`jmc_ensure_legal_pages()` handles each page once:
+
+- **Privacy Policy** is the page set in **Settings → Privacy** (`wp_page_for_privacy_policy`) whenever that setting points at a page, whatever its slug or status, so WordPress's own privacy page is reused rather than duplicated. Otherwise an existing `privacy-policy` page is used, and only when there is neither is a new page created and set as the privacy policy page.
+- **Other pages** are found by slug, in any status, including trashed pages (whose slug WordPress suffixes with `__trashed`). A page is created only when none exists. Existing pages are never changed.
+- **New pages** are drafts titled as in the table, with one paragraph of placeholder text that says it must be replaced and reviewed. The theme supplies no legal text.
+- **Menu links** are appended to the published `legal` menu as page links (`core/navigation-link` with `type` `page`, `kind` `post-type` and the page `id`), in the table's order, after any links already there. A page the menu already links to, at any depth, is not linked again; trashed pages are not linked; existing links are left as they are. When the menu is missing or unpublished, the pages are still created but no links are added.
+
+The footer links a page only once it is published (see [Legal row](#legal-row)), so the new drafts stay off the site until someone publishes them. Links follow the page by ID: the URL is the page's current permalink, so slug changes are picked up; the link label is the page title when the link is added, and is changed in the menu like any other link label.
+
+Setup runs on `after_switch_theme` (after the menus are created) and on `init`, but only does work when the registered slugs change. The slugs already handled are recorded in the `jmc_legal_pages` option, and only slugs missing from it are handled, so a page or link an editor deletes, trashes or moves is never restored. Pages unticked in **Settings → Legal pages** are skipped. To add a legal page, add its slug and title to `jmc_legal_pages()`: the next request creates and links that page only, and it is ticked by default.
+
+### Choosing the legal pages
+
+**Settings → Legal pages** (`inc/legal-pages-settings.php`, administrators only: `manage_options`) lists every page from `jmc_legal_pages()` with a checkbox, its status (Published, Draft, Pending review, Private, Scheduled, Trashed or Not created) and a link to edit it, or to the Trash for a trashed page. Every page is ticked by default, so theme activation sets up the full list.
+
+Saving posts to `admin-post.php`, is nonce-protected and capability-checked, and applies the whole choice with `jmc_save_legal_pages()`. An administrator's save is the source of truth, so it can restore a link an editor removed:
+
+- **Ticked:** if no page with the slug exists in any status, it is created as a placeholder draft, as above (a new privacy policy also becomes the privacy policy page). The page is then linked from the `legal` menu unless the menu already links to it. A trashed page is never duplicated or linked; restore it from the Trash and save again to link it.
+- **Unticked:** only the page's `core/navigation-link` blocks are removed from the `legal` menu, at any depth, matched by page ID. Submenus, custom links, other pages' links and the rest of the menu are kept as they are. The page itself is never changed, unpublished, trashed or deleted, and a missing page is not created.
+
+Re-ticking a page reuses the existing page and links it again. Saving the same choice twice changes nothing. Unticked slugs are stored in the `jmc_legal_pages_disabled` option, and saving records every slug as handled, so the automatic setup leaves the choice alone.
+
+### Writing and publishing the legal pages
+
+1. Open each page in **Pages** (they are drafts named as above) or, for the privacy policy, from **Settings → Privacy**, which also offers WordPress's policy guide.
+2. Replace the placeholder paragraph with the final text.
+3. Have the text written or reviewed by someone qualified, and approved by the client, before publishing. The pages are legal documents: do not publish placeholder or unreviewed text.
+4. Publish the page. Its link then appears in the footer's legal row, in menu order.
+
+To leave a page out, untick it in **Settings → Legal pages**, or keep it as a draft: either way its link is never shown. Removing the link from the **Legal** menu by hand also works; the automatic setup will not add it back, though ticking the page and saving will.
 
 ## Icons
 

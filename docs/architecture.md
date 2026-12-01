@@ -34,7 +34,7 @@ flowchart TD
 - `inc/helpers/svg.php` reads a theme SVG file and filters it through an SVG allow-list for inline output (used by the site logo).
 - `inc/icons.php` registers the theme's `jmc` icon collection with the core icon registry: the Lucide icons and Simple Icons brand logos generated at build time (see [Icons](blocks.md#icons)).
 - `inc/services.php` enables page excerpts, registers the Services page setting and the `jmc_service_icon` page meta, and loads the service icon editor panel (see [Services grid](blocks.md#services-grid)).
-- `inc/enquiries.php` registers the private `jmc_enquiry` post type and handles enquiry delivery, the admin list and resend action, failure notices, retention, and personal data export and erasure. `inc/enquiry-submission.php` registers the enquiry REST routes and the no-JavaScript `admin-post.php` handler (see [Enquiry form](blocks.md#enquiry-form)). Both are loaded after the helpers they use.
+- `inc/enquiries.php` registers the private `jmc_enquiry` post type and handles enquiry delivery, the admin list (including the **Spam** view) and send/resend action, failure notices, retention, and personal data export and erasure. `inc/enquiry-submission.php` registers the enquiry REST routes and the no-JavaScript `admin-post.php` handler (see [Enquiry form](blocks.md#enquiry-form)). Both are loaded after the helpers they use.
 - `inc/mail.php` sends all `wp_mail()` through authenticated SMTP using the `JMC_SMTP_*` and `JMC_MAIL_*` constants from `wp-config.php`. It sends non-production email to the test inbox (or blocks it), runs production test mode, and records each attempt in the delivery log. `inc/mail-settings.php` adds the test inbox, mailer status, test email, test mode and delivery log to **Settings → Business**. The WordPress-independent logic lives in `inc/helpers/mail.php` (see [Email delivery](releasing.md#email-delivery)).
 - `inc/helpers/` contains reusable framework-level PHP helpers.
 
@@ -58,7 +58,7 @@ Attributes crossing from the editor into PHP are untrusted. Render code must val
 
 `jmc_component()` resolves names beneath `components/` and delegates to WordPress template-part loading. Components own reusable markup; blocks own Gutenberg attributes, context, and composition. For example, `components/link-list.php` renders the link list, with `aria-current` on the current page, for both `footer-navigation` and `footer-legal`, each passing its own BEM block class.
 
-`inc/navigation.php` registers the theme's navigation menus by slug and creates any that are missing; see [Navigation menus](blocks.md#navigation-menus).
+`inc/navigation.php` registers the theme's navigation menus by slug and creates any that are missing; see [Navigation menus](blocks.md#navigation-menus). `inc/legal-pages.php` creates the legal pages as drafts and links them from the `legal` menu, and `inc/legal-pages-settings.php` adds **Settings → Legal pages** to tick them on and off; see [Legal pages](blocks.md#legal-pages).
 
 Use the typed argument helpers in `inc/helpers/component-args.php` and escaped HTML-attribute helpers in `inc/helpers/html/attributes.php`. Do not concatenate raw attributes into markup. `href` values are escaped with `jmc_esc_href()` (`inc/helpers/link.php`), which is `esc_url()` except that it keeps encoded line breaks in pre-filled email and WhatsApp messages (see [Link escaping](blocks.md#link-escaping)).
 

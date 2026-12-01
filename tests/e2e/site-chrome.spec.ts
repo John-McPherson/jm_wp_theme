@@ -1,3 +1,5 @@
+import type { Locator } from '@playwright/test';
+
 import { expect, test } from './fixtures/test';
 import {
 	expectNoInvalidBlocks,
@@ -14,6 +16,7 @@ import {
 	restoreTemplatePart,
 	setOptions,
 	snapshotTemplatePart,
+	type TemplatePartSnapshot,
 } from './helpers/wp-cli';
 
 // Business settings read by the header button and the footer.
@@ -29,7 +32,33 @@ const MENU_LINKS = [
 	{ label: 'Chrome E2E About', url: '/about/' },
 ];
 
-test.describe( 'header and footer workflows', () => {
+/**
+ * The navigation's structure, for comparing the editor preview with the
+ * frontend: whether it is enhanced, and each list item's classes and label.
+ *
+ * @param navigation The `.jmc-navigation` element.
+ */
+const navigationShape = ( navigation: Locator ) =>
+	navigation.evaluate( ( element ) => ( {
+		enhanced: ! element.classList.contains( 'no-js' ),
+		items: Array.from(
+			element.querySelectorAll( ':scope > .jmc-navigation__list > li' ),
+			( item ) => ( {
+				classes: Array.from( item.classList )
+					.filter( ( name ) => name.startsWith( 'jmc-navigation__' ) )
+					.sort(),
+				label:
+					item
+						.querySelector(
+							':scope > .jmc-navigation__link, :scope > .jmc-navigation__label'
+						)
+						?.textContent?.trim() ?? '',
+			} )
+		),
+	} ) );
+
+// Site Editor journeys: phone projects skip them (see playwright.config.ts).
+test.describe( 'header and footer workflows', { tag: '@desktop' }, () => {
 	let theme: string;
 	let navigationId: number | undefined;
 	let options: Record< string, unknown > | undefined;
@@ -56,14 +85,18 @@ test.describe( 'header and footer workflows', () => {
 	} );
 
 	test.describe( 'header', () => {
-		let part: Awaited< ReturnType< typeof snapshotTemplatePart > >;
+		let part: TemplatePartSnapshot | undefined;
 
 		test.beforeEach( async () => {
 			part = await snapshotTemplatePart( 'header' );
 		} );
 
 		test.afterEach( async () => {
-			await restoreTemplatePart( 'header', part );
+			// Nothing to restore if the snapshot was never taken.
+			if ( undefined !== part ) {
+				await restoreTemplatePart( 'header', part );
+				part = undefined;
+			}
 		} );
 
 		test( 'chooses a menu and call to action in the Site Editor', async ( {
@@ -98,6 +131,16 @@ test.describe( 'header and footer workflows', () => {
 			await label.fill( 'Call Chrome E2E' );
 			await expect( label ).toHaveText( 'Call Chrome E2E' );
 
+			// The editor previews the menu as the frontend renders it, with
+			// the call to action as the last list item.
+			const preview = editor.canvas.locator( 'nav.jmc-navigation' );
+
+			await expect(
+				preview.locator( '.jmc-navigation__link' ).first()
+			).toHaveText( MENU_LINKS[ 0 ].label );
+
+			const editorShape = await navigationShape( preview );
+
 			await editor.saveSiteEditorEntities( {
 				isOnlyCurrentEntityDirty: true,
 			} );
@@ -128,6 +171,13 @@ test.describe( 'header and footer workflows', () => {
 			await expect(
 				menu.getByRole( 'link', { name: 'Call Chrome E2E' } )
 			).toHaveAttribute( 'href', /^tel:/ );
+
+			await expect( menu ).not.toHaveClass( /no-js/ );
+			expect( await navigationShape( menu ) ).toEqual( editorShape );
+			expect( editorShape.items.at( -1 )?.classes ).toEqual( [
+				'jmc-navigation__item',
+				'jmc-navigation__item--cta',
+			] );
 		} );
 
 		test( 'saves the chosen menu as a number', async ( {
@@ -166,14 +216,18 @@ test.describe( 'header and footer workflows', () => {
 	} );
 
 	test.describe( 'footer', () => {
-		let part: Awaited< ReturnType< typeof snapshotTemplatePart > >;
+		let part: TemplatePartSnapshot | undefined;
 
 		test.beforeEach( async () => {
 			part = await snapshotTemplatePart( 'footer' );
 		} );
 
 		test.afterEach( async () => {
-			await restoreTemplatePart( 'footer', part );
+			// Nothing to restore if the snapshot was never taken.
+			if ( undefined !== part ) {
+				await restoreTemplatePart( 'footer', part );
+				part = undefined;
+			}
 		} );
 
 		test( 'shows the business details, chosen menu and legal row', async ( {
