@@ -67,7 +67,7 @@ Exclude `node_modules/`, `vendor/` unless runtime dependencies require it, `src/
 10. Run the [manual accessibility QA checklist](accessibility-qa.md) on staging and record the results as `docs/accessibility-qa/v<version>.md`, linked from the release's `CHANGELOG.md` entry. Bring the results file to `staging` through `dev` like any other change. Critical and high-priority failures block the release.
 11. Open and review a `staging` to `main` release PR, linking the accessibility results.
 12. Tag the exact release commit and retain the tested package.
-13. Merge the release PR, approve the production deploy in GitHub Actions, and verify production health.
+13. Merge the release PR, approve the production deploy in GitHub Actions, and verify production health, including a test enquiry with [email test mode](#after-a-release).
 
 ## Rollback
 
@@ -130,7 +130,105 @@ To revoke or rotate it, delete the key in the WP Engine User Portal, add the new
 
 ### Before launch
 
-Development, staging, and production stay on their `.wpenginepowered.com` addresses with **Settings → Reading → Discourage search engines** enabled. Staging must not send enquiry email to customers or the client.
+Development, staging, and production stay on their `.wpenginepowered.com` addresses with **Settings → Reading → Discourage search engines** enabled. Staging must not send enquiry email to customers or the client; see [Where email goes](#where-email-goes).
+
+## Email delivery
+
+The theme sends all site email through authenticated SMTP without a plugin. That covers enquiries, test emails and WordPress's own mail. The code is in `inc/mail.php` and `inc/mail-settings.php`. The provider is set only in each environment's `wp-config.php` and in DNS, so switching provider needs no code change.
+
+### Choosing a provider
+
+- **AMC's current email provider**, if it allows SMTP sending from a web server on a port WP Engine allows, with sending limits that cover enquiry volume. Send from a dedicated mailbox, or from an address the SMTP account may send as. Use an app password or SMTP token, not a person's login.
+- **A transactional provider** otherwise, or if the current provider is phasing out SMTP login (for example Microsoft 365 basic authentication). Open the account in AMC's name and add the developer as a team member. Postmark is the default recommendation.
+
+WP Engine recommends port **2525**, and port 587 may be unreliable from its servers, so check the provider supports 2525. Amazon SES uses 2587 instead. Proton Mail only sends from custom-domain addresses and only offers ports 587 and 465.
+
+| Decision | Value |
+| --- | --- |
+| Provider | To be decided (#241) |
+| Account owner | AMC |
+| Credential owner | To be decided (#241) |
+| Sending address | To be decided (#241) |
+
+### Configuration
+
+Define these constants in each environment's `wp-config.php`, above the "That's all, stop editing!" line. On WP Engine, edit the file over SSH or SFTP. Never store credentials in the database or the repository.
+
+| Constant | Required | Value |
+| --- | --- | --- |
+| `JMC_SMTP_HOST` | Yes | SMTP server, e.g. `smtp.postmarkapp.com` |
+| `JMC_SMTP_PORT` | No | Defaults to `2525` |
+| `JMC_SMTP_ENCRYPTION` | No | `tls` (STARTTLS, the default) or `ssl` (usually port 465) |
+| `JMC_SMTP_USERNAME` | Yes | SMTP username or server token |
+| `JMC_SMTP_PASSWORD` | Yes | App password or SMTP token |
+| `JMC_MAIL_FROM` | Yes | Sending address on the AMC domain |
+| `JMC_MAIL_FROM_NAME` | No | e.g. `AMC Electrical` |
+| `JMC_MAIL_TEST_TO` | No | Test inbox; overrides the Business settings value |
+
+```php
+define( 'JMC_SMTP_HOST', 'smtp.example.com' );
+define( 'JMC_SMTP_USERNAME', '…' );
+define( 'JMC_SMTP_PASSWORD', '…' );
+define( 'JMC_MAIL_FROM', 'website@example.com' );
+define( 'JMC_MAIL_FROM_NAME', 'AMC Electrical' );
+```
+
+If the host, username, password or a valid From address is missing, mail goes through the host's default mailer. An admin notice then warns administrators on the dashboard, Enquiries and **Settings → Business**.
+
+### Where email goes
+
+| Environment | Email goes to |
+| --- | --- |
+| Production | The real recipients |
+| Production, test mode on | The test inbox, for up to an hour (see [After a release](#after-a-release)) |
+| Any other, test inbox set | The test inbox. The subject starts with `[Test]`, Cc and Bcc copies are dropped, and Reply-To is kept. |
+| Any other, no test inbox | Nowhere: the email is blocked and logged, and an enquiry is flagged **Failed** so it can be resent |
+
+The environment is `wp_get_environment_type()`. WordPress treats a site without `WP_ENVIRONMENT_TYPE` as **production**, so confirm that WP Engine development and staging report `development` and `staging`. If they don't, define `WP_ENVIRONMENT_TYPE` in their `wp-config.php`.
+
+The test inbox is `JMC_MAIL_TEST_TO` if it's defined. Otherwise it's **Settings → Business → Email → Test inbox**, a field that's only shown when the constant isn't defined. A test inbox that matches the business email address is ignored, so a non-production site can't be pointed at the client's live inbox.
+
+### DNS records
+
+Add the records the provider supplies to the AMC domain:
+
+- **SPF:** add the provider's `include:` to the domain's existing SPF record. The domain must have only one SPF record.
+- **DKIM:** add the provider's record.
+- **Return-Path (bounce domain):** add the provider's CNAME, if it offers one, so SPF aligns with the From domain.
+- **DMARC:** start with `v=DMARC1; p=none; rua=mailto:<reporting address>`. Move to `p=quarantine` once reports show only aligned, passing mail.
+
+To check them, open a received enquiry's original message and look for `spf=pass`, `dkim=pass` and `dmarc=pass` in `Authentication-Results`.
+
+### Checking delivery
+
+**Settings → Business → Email delivery** is for administrators (`manage_options`):
+
+- **Status:** the SMTP host, port and encryption, the From address, the environment and where email goes. It never shows the username or password.
+- **Send test email:** sends to the business email address, or to wherever email goes on that site, and shows whether the provider accepted it or the SMTP error.
+- **Recent email:** the last 50 delivery attempts, newest first, with the time, masked recipients (`a***@example.com`), subject, outcome and error. Entries expire with the enquiry retention period. Enquiries are logged as `New enquiry #ID`. Message bodies, enquirer details and credentials are never stored.
+
+"Accepted" means the provider took the message, not that it reached the inbox. Check the inbox itself, and its spam folder, after a change.
+
+### After a release
+
+To check the live enquiry form without emailing the client:
+
+1. Set a test inbox, if `JMC_MAIL_TEST_TO` isn't defined.
+2. On **Settings → Business**, choose **Send all email to the test inbox for 1 hour**. A warning shows on every admin screen while it's on.
+3. Submit the enquiry form on the live site, and check the message arrives in the test inbox and appears in **Recent email**.
+4. Choose **Stop test mode now**. Test mode also switches off by itself after an hour.
+
+Enquiries received while test mode is on are still saved under **Enquiries**. Resend any real ones to the business.
+
+### Switching providers or rotating credentials
+
+1. Create the sending address and SMTP credentials with the new provider.
+2. Add the new provider's DNS records. Keep the old SPF include and DKIM record until the switch is done.
+3. Update the constants in each environment's `wp-config.php`, starting with staging.
+4. Use **Send test email** on staging and check the message headers, then do the same on production.
+5. Remove the old provider's SPF include and DKIM record, and revoke the old credentials.
+
+To rotate credentials, create a new token, update `JMC_SMTP_PASSWORD` in each environment, check with **Send test email**, then revoke the old token. Keep the credentials in the password manager shared with AMC and in each environment's `wp-config.php`, nowhere else.
 
 ## Launch: connecting the custom domain
 
@@ -147,6 +245,6 @@ Connecting the business domain (#180) is part of the `v1.0.0` launch and happens
    ```
 
 6. Untick **Discourage search engines** on production only.
-7. Add the email provider's SPF and DKIM records if enquiry email is sent from the domain.
+7. Check the email provider's [DNS records](#dns-records) are in place and passing.
 8. Update `WPE_SITE_URL` in the GitHub `production` environment.
-9. Check HTTPS, redirects from the old address, navigation, and a test enquiry on the live domain.
+9. Check HTTPS, redirects from the old address, navigation, and a test enquiry on the live domain, using [email test mode](#after-a-release).
