@@ -1,3 +1,4 @@
+import { isMailCaptureActive } from '../helpers/enquiries';
 import { clearPhpLog, PHP_LOG_PATH, readPhpLog } from '../helpers/php-log';
 import { runWpCli } from '../helpers/wp-cli';
 
@@ -5,10 +6,11 @@ const MARKER = 'jmc-e2e: PHP debug log check';
 
 /**
  * Confirms WordPress writes PHP errors where the suite reads them, then
- * empties the log so the run starts clean.
+ * empties the log so the run starts clean, and confirms the mail-capture
+ * mu-plugin is loaded.
  *
  * Without this, a missing or misconfigured log would let every PHP check pass
- * silently.
+ * silently, and a missing mu-plugin would let a test try to send real email.
  */
 export default async function globalSetup(): Promise< void > {
 	clearPhpLog();
@@ -26,4 +28,14 @@ export default async function globalSetup(): Promise< void > {
 	}
 
 	clearPhpLog();
+
+	if ( ! ( await isMailCaptureActive() ) ) {
+		throw new Error(
+			[
+				'The E2E mail-capture mu-plugin is not loaded, so tests could send real email.',
+				'Check that .wp-env.json maps wp-content/mu-plugins to tests/e2e/mu-plugins,',
+				'then restart the environment with `npm run env:start`.',
+			].join( '\n' )
+		);
+	}
 }

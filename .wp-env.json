@@ -11,6 +11,7 @@
 		"WP_DEBUG_DISPLAY": false
 	},
 	"mappings": {
-		"wp-content/jmc-e2e-logs": "./artifacts/e2e/php"
+		"wp-content/jmc-e2e-logs": "./artifacts/e2e/php",
+		"wp-content/mu-plugins": "./tests/e2e/mu-plugins"
 	}
 }
