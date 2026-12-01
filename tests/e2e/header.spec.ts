@@ -205,7 +205,6 @@ test.describe( 'theme navigation', () => {
 		} );
 		const list = navigation.locator( '.jmc-navigation__list' );
 
-		await expect( navigation ).not.toHaveClass( /no-js/ );
 		await expect( toggle ).toHaveAttribute( 'aria-expanded', 'false' );
 
 		await toggle.click();
@@ -231,7 +230,6 @@ test.describe( 'theme navigation', () => {
 
 			const navigation = page.locator( '.jmc-navigation' );
 
-			await expect( navigation ).toHaveClass( /no-js/ );
 			await expect(
 				navigation.getByRole( 'link', { name: 'Services' } )
 			).toBeVisible();

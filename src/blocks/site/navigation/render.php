@@ -38,7 +38,6 @@ $list_id = wp_unique_id( 'jmc-navigation__list-' );
 $navigation_attributes = [
 	'classes'    => [
 		'jmc-navigation',
-		'no-js',
 	],
 	'aria-label' => esc_attr( $navigation->post_title ),
 ];

@@ -161,14 +161,18 @@
 			--navigation-list-clip: inset(0);
 		}
 
-		&.no-js {
+		// Without JavaScript the toggle can't work, so the list sits in the
+		// flow, open. A media query rather than a class that the view script
+		// removes, so the enhanced layout is in place from the first paint
+		// and the header never collapses after load.
+		@media (scripting: none) {
 			--navigation-list-clip: none;
 
-			.jmc-navigation__toggle {
+			&__toggle {
 				display: none;
 			}
 
-			.jmc-navigation__list {
+			&__list {
 				position: static;
 				width: auto;
 				height: auto;
@@ -198,8 +202,7 @@
 				--navigation-list-clip: none;
 			}
 
-			&__list,
-			&.no-js .jmc-navigation__list {
+			&__list {
 				position: static;
 				flex-direction: row;
 				align-items: center;
@@ -263,20 +266,29 @@
 				display: none;
 			}
 
+			// Until the view script runs, keep each submenu closed with its
+			// toggle, so the dropdowns never flash open on load.
+			@media (scripting: enabled) {
+
+				&__submenu-toggle[aria-expanded="false"] + &__submenu {
+					display: none;
+				}
+			}
+
 			// Without JavaScript the toggles can't work, so submenus stay in the
 			// flow, visible under their parent, and labels replace the toggles.
-			&.no-js {
+			@media (scripting: none) {
 
-				.jmc-navigation__list {
+				&__list {
 					align-items: flex-start;
 				}
 
-				.jmc-navigation__item--has-submenu {
+				&__item--has-submenu {
 					flex-direction: column;
 					align-items: flex-start;
 				}
 
-				.jmc-navigation__submenu {
+				&__submenu {
 					position: static;
 					inset: auto;
 					width: auto;
@@ -291,11 +303,11 @@
 					}
 				}
 
-				.jmc-navigation__submenu-toggle {
+				&__submenu-toggle {
 					display: none;
 				}
 
-				.jmc-navigation__label {
+				&__label {
 					display: inline;
 				}
 			}

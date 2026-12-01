@@ -214,8 +214,8 @@ export default function Edit( { attributes, setAttributes }: EditProps ) {
 				</Sidebar.Section>
 			</Sidebar>
 
-			{ /* The JavaScript-enhanced state: no `no-js`, the menu toggle
-			   shown on mobile and submenus closed on desktop. */ }
+			{ /* The JavaScript-enhanced state: the menu toggle shown on
+			   mobile and submenus closed on desktop. */ }
 			<nav { ...blockProps }>
 				<button
 					ref={ inert }
