@@ -34,7 +34,7 @@ The project targets WCAG 2.2 Level AA. This is an engineering requirement, not a
 
 ## Images
 
-- Hero background images are decorative and cannot provide alternative text.
+- Hero images are decorative: they render with an empty alt inside an `aria-hidden` box and cannot provide alternative text.
 - Do not place essential information exclusively in a background image.
 - Meaningful images must use an image element/block and suitable alt text.
 - Decorative `<img>` elements use an empty alt attribute; do not describe visual decoration.

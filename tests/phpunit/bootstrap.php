@@ -41,23 +41,22 @@ function jmc_component( string $name, array $args = [] ): void { // phpcs:ignore
 // phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound -- WordPress test doubles must retain their core function names.
 
 /**
- * Return the URL for a WordPress attachment image.
+ * Read or set whether the page's high-priority element is still unclaimed.
  *
- * Test double that prevents isolated render tests from querying WordPress
- * media data.
+ * Test double for core's per-request flag, kept in
+ * `$GLOBALS['jmc_test_high_priority_element']` so tests can reset it.
+ * Unclaimed (`true`) until set.
  *
- * @param int    $attachment_id ID of the requested attachment.
- * @param string $size          Registered image size to request.
+ * @param bool|null $value New value, or null to read only.
  *
- * @return false Always returns false in isolated tests.
+ * @return bool Whether the high-priority element is still unclaimed.
  */
-function wp_get_attachment_image_url(
-	int $attachment_id,
-	string $size
-): bool {
-	unset( $attachment_id, $size );
+function wp_high_priority_element_flag( ?bool $value = null ): bool {
+	if ( is_bool( $value ) ) {
+		$GLOBALS['jmc_test_high_priority_element'] = $value;
+	}
 
-	return false;
+	return $GLOBALS['jmc_test_high_priority_element'] ?? true;
 }
 
 /**
