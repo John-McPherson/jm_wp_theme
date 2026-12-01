@@ -12,6 +12,7 @@
   "attributes": {
     "text": {
       "type": "string",
+      "role": "content",
       "default": ""
     },
     "variant": {
@@ -47,7 +48,8 @@
 
   "supports": {
     "anchor": true,
-    "html": false
+    "html": false,
+    "splitting": true
   },
 
   "editorScript": "file:./index.js",

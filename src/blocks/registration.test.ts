@@ -179,7 +179,14 @@ describe( 'block registration', () => {
 		}
 	);
 
-	describe( 'list items', () => {
+	describe.each( [ 'jmc/list-item', 'jmc/paragraph' ] )( '%s', ( name ) => {
+		it( 'supports splitting on Enter at its text field', () => {
+			expect( settingsFor( name ).supports.splitting ).toBe( true );
+			expect( settingsFor( name ).attributes.text.role ).toBe(
+				'content'
+			);
+		} );
+
 		it.each( [
 			[ { text: 'Fuse ' }, { text: 'boards' }, 'Fuse boards' ],
 			[ {}, { text: 'boards' }, 'boards' ],
@@ -188,10 +195,7 @@ describe( 'block registration', () => {
 			'merge %j and %j into “%s”',
 			( attributes, attributesToMerge, text ) => {
 				expect(
-					settingsFor( 'jmc/list-item' ).merge(
-						attributes,
-						attributesToMerge
-					)
+					settingsFor( name ).merge( attributes, attributesToMerge )
 				).toEqual( { text } );
 			}
 		);

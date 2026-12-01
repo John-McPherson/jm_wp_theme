@@ -35,7 +35,12 @@ export default function Edit( { attributes, setAttributes, context } ) {
 
 	return (
 		<div { ...blockProps }>
-			<TextInput { ...bind.text( 'text' ) } tagName="p" />
+			<TextInput
+				{ ...bind.text( 'text' ) }
+				tagName="p"
+				// Enter splits into a new paragraph instead of adding a line break.
+				identifier="text"
+			/>
 		</div>
 	);
 }
