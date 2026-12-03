@@ -235,7 +235,10 @@ export async function getPermalink( postId: number ): Promise< string > {
  * @param code PHP to run; `$args` holds the decoded `args`.
  * @param args Data for the code, encoded as JSON.
  */
-async function evalWithArgs( code: string, args: unknown ): Promise< string > {
+export async function evalWithArgs(
+	code: string,
+	args: unknown
+): Promise< string > {
 	// A single-quoted PHP string, so `$` and `\` in the JSON stay literal.
 	const json = JSON.stringify( args )
 		.replace( /\\/g, '\\\\' )
